@@ -1,97 +1,1279 @@
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>coder-app-name</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-    <style>
-      /* 内联样式确保主题色立即生效，避免闪烁 */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-      }
-      html.light,
-      html.light body {
-        background-color: #ffffff !important;
-        color: #000000;
-      }
-      html.dark,
-      html.dark body {
-        background-color: #1a1a1a !important;
-        color: #ffffff;
-      }
-    </style>
-    <script>
-      // 在 React 加载前立即设置主题，避免闪烁
-      (function () {
-        const isInIframe = window.self !== window.top;
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Фитнес-Трекер</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* === СБРОС И БАЗА === */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #1a1d23;
+      color: #e8eaed;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Oswald', 'Arial Narrow', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
 
-        function applyThemeToDOM(theme) {
-          document.documentElement.classList.remove("light", "dark");
-          document.documentElement.classList.add(theme);
-          document.documentElement.setAttribute("data-theme", theme);
+    /* === ЦВЕТА === */
+    :root {
+      --bg: #1a1d23;
+      --surface: #22262e;
+      --surface-2: #2a2f38;
+      --petrol: #0d3b4f;
+      --indigo: #1e2a5e;
+      --lime: #b8f23e;
+      --blue: #3eaaf2;
+      --magenta: #f23ea8;
+      --amber: #f2a83e;
+      --text: #e8eaed;
+      --text-dim: #9ca3af;
+      --border: #3a3f4a;
+      --danger: #ef4444;
+    }
+
+    /* === КОНТЕЙНЕР === */
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    /* === КНОПКИ === */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      min-height: 48px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--lime); color: #111; }
+    .btn-secondary { background: var(--blue); color: #111; }
+    .btn-accent { background: var(--magenta); color: #fff; }
+    .btn-warn { background: var(--amber); color: #111; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 8px 14px; font-size: 0.85rem; min-height: 36px; }
+    .btn-block { width: 100%; }
+
+    /* === КАРТОЧКИ === */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card-petrol { border-left: 4px solid var(--petrol); }
+    .card-indigo { border-left: 4px solid var(--indigo); }
+
+    /* === ФОРМЫ === */
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: 'Inter', sans-serif;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--lime);
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .form-group { margin-bottom: 12px; }
+
+    /* === НАВИГАЦИЯ === */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar h1 {
+      font-size: 1.3rem;
+      color: var(--lime);
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      margin-bottom: 16px;
+      padding-bottom: 4px;
+    }
+    .tab {
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .tab.active {
+      background: var(--lime);
+      color: #111;
+      border-color: var(--lime);
+    }
+
+    /* === СПИСКИ === */
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .list-item:active { background: var(--surface-2); }
+    .list-item-title { font-weight: 600; }
+    .list-item-sub { font-size: 0.8rem; color: var(--text-dim); }
+
+    /* === RPE КНОПКИ === */
+    .rpe-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .rpe-btn {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .rpe-btn.selected {
+      background: var(--amber);
+      color: #111;
+      border-color: var(--amber);
+    }
+    .rpe-btn:active { transform: scale(0.93); }
+
+    /* === ПЛЮС/МИНУС === */
+    .counter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .counter-btn {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--lime);
+      cursor: pointer;
+    }
+    .counter-btn:active { background: var(--lime); color: #111; }
+    .counter-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.3rem;
+      font-weight: 700;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    /* === ЭКРАН РОЛЕЙ === */
+    .role-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      text-align: center;
+    }
+    .role-screen h1 {
+      font-size: 2rem;
+      color: var(--lime);
+      margin-bottom: 8px;
+    }
+    .role-screen p {
+      color: var(--text-dim);
+      margin-bottom: 32px;
+    }
+    .role-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    /* === ПЛЕЕР === */
+    .player-exercise {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .player-exercise h3 {
+      color: var(--blue);
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: 30px 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .set-row:last-child { border-bottom: none; }
+    .set-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+    .set-done { opacity: 0.5; }
+    .set-done .set-num { color: var(--lime); }
+
+    /* === ИТОГИ === */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .summary-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .summary-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--lime);
+    }
+    .summary-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* === ПЛАН/ФАКТ === */
+    .pf-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .pf-plan { color: var(--text-dim); }
+    .pf-fact { color: var(--lime); font-weight: 600; }
+
+    /* === УТИЛИТЫ === */
+    .hidden { display: none !important; }
+    .mt-8 { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-8 { margin-bottom: 8px; }
+    .mb-16 { margin-bottom: 16px; }
+    .text-center { text-align: center; }
+    .text-dim { color: var(--text-dim); }
+    .text-lime { color: var(--lime); }
+    .text-blue { color: var(--blue); }
+    .text-amber { color: var(--amber); }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .gap-8 { gap: 8px; }
+    .flex { display: flex; }
+
+    /* === ЭКСПОРТ/ИМПОРТ === */
+    .data-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .data-bar .btn { flex: 1; font-size: 0.75rem; padding: 10px 8px; }
+
+    /* === АДАПТИВ === */
+    @media (max-width: 380px) {
+      .app { padding: 10px; }
+      .btn { padding: 12px 16px; font-size: 0.9rem; }
+      .rpe-btn { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app"></div>
+
+  <script>
+    // =============================================
+    // ДАННЫЕ ПО УМОЛЧАНИЮ
+    // =============================================
+    const DEFAULT_EXERCISES = [
+      { id: 'ex1', name: 'Приседания со штангой', technique: 'Штанга на верхней части трапеции. Ноги на ширине плеч. Садись до параллели бёдер с полом или ниже. Колени в сторону носков. Спина прямая, грудь вперёд.' },
+      { id: 'ex2', name: 'Жим лёжа', technique: 'Лопатки сведены и прижаты. Хват чуть шире плеч. Опускай штангу на нижнюю часть груди. Локти под 45° к телу. Ноги упираются в пол.' },
+      { id: 'ex3', name: 'Становая тяга', technique: 'Штанга вплотную к голеням. Спина прямая, таз отводишь назад. Тянешь за счёт ног и спины. В верхней точке выпрямляешься полностью, лопатки сведены.' },
+      { id: 'ex4', name: 'Жим стоя', technique: 'Штанга на уровне ключиц. Выжимаешь вертикально вверх, голова чуть отводится назад. Не отклоняйся назад, работай плечами.' },
+      { id: 'ex5', name: 'Тяга в наклоне', technique: 'Наклон корпуса 45°, спина прямая. Тянешь штангу к нижней части живота. Локти идут вдоль тела. В нижней точке руки полностью выпрямлены.' },
+      { id: 'ex6', name: 'Подтягивания', technique: 'Хват чуть шире плеч. Тянешь себя вверх до касания перекладины грудью. Опускаешься под контролем. Без рывков и раскачки.' },
+      { id: 'ex7', name: 'Отжимания на брусьях', technique: 'Корпус чуть наклонён вперёд. Опускаешься до угла 90° в локтях. Выжимаешь себя вверх до полного выпрямления. Без рывков.' },
+      { id: 'ex8', name: 'Выпады со штангой', technique: 'Штанга на трапеции. Шаг вперёд, заднее колено опускается к полу. Переднее колено не выходит за носок. Возвращаешься усилием передней ноги.' },
+      { id: 'ex9', name: 'Румынская тяга', technique: 'Штанга в прямых руках. Ноги чуть согнуты. Отводишь таз назад, штанга скользит по ногам. Спина прямая. Чувствуешь растяжение бицепса бедра.' },
+      { id: 'ex10', name: 'Сгибания на бицепс', technique: 'Штанга в прямых руках. Сгибаешь только в локтях, плечи неподвижны. Поднимаешь до полного сокращения. Опускаешь под контролем.' }
+    ];
+
+    const DEFAULT_CLIENTS = [
+      { id: 'cl1', name: 'Иван Петров', code: 'IRON01', trainer_id: 'trainer_1' },
+      { id: 'cl2', name: 'Пётр Сидоров', code: 'IRON02', trainer_id: 'trainer_1' },
+      { id: 'cl3', name: 'Ольга Козлова', code: 'IRON03', trainer_id: 'trainer_1' }
+    ];
+
+    const DEFAULT_TEMPLATES = [
+      {
+        id: 'tpl1',
+        name: 'Фулбоди Базовый',
+        trainer_id: 'trainer_1',
+        items: [
+          { exercise_id: 'ex1', sets: 4, reps: 8, weight: 60 },
+          { exercise_id: 'ex2', sets: 4, reps: 8, weight: 70 },
+          { exercise_id: 'ex5', sets: 3, reps: 10, weight: 50 },
+          { exercise_id: 'ex6', sets: 3, reps: 8, weight: 0 },
+          { exercise_id: 'ex10', sets: 3, reps: 12, weight: 20 }
+        ]
+      },
+      {
+        id: 'tpl2',
+        name: 'Верх + Ноги',
+        trainer_id: 'trainer_1',
+        items: [
+          { exercise_id: 'ex2', sets: 4, reps: 6, weight: 80 },
+          { exercise_id: 'ex4', sets: 3, reps: 8, weight: 40 },
+          { exercise_id: 'ex7', sets: 3, reps: 10, weight: 0 },
+          { exercise_id: 'ex8', sets: 3, reps: 10, weight: 40 },
+          { exercise_id: 'ex9', sets: 3, reps: 10, weight: 60 }
+        ]
+      }
+    ];
+
+    // =============================================
+    // СОСТОЯНИЕ
+    // =============================================
+    const STORAGE_KEY = 'fittracker_state';
+    const SESSION_KEY = 'fittracker_session';
+
+    function getDefaultState() {
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        trainer: { id: 'trainer_1' },
+        clients: JSON.parse(JSON.stringify(DEFAULT_CLIENTS)),
+        exercises: JSON.parse(JSON.stringify(DEFAULT_EXERCISES)),
+        templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+        assignments: [
+          {
+            id: 'asgn1',
+            client_id: 'cl1',
+            trainer_id: 'trainer_1',
+            date: today,
+            template_snapshot: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES[0].items)),
+            status: 'pending'
+          }
+        ],
+        set_logs: [],
+        currentView: 'role',
+        trainerTab: 'clients',
+        clientLogin: { code: '' },
+        activeClientId: null,
+        activeAssignmentId: null,
+        playerState: null,
+        builderState: { items: [], name: '' },
+        showImport: false
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          // Сбросить плеер при перезагрузке
+          saved.playerState = null;
+          saved.currentView = 'role';
+          saved.activeClientId = null;
+          saved.activeAssignmentId = null;
+          return saved;
+        }
+      } catch(e) { console.error('Ошибка загрузки:', e); }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch(e) { console.error('Ошибка сохранения:', e); }
+    }
+
+    let state = loadState();
+
+    // =============================================
+    // УТИЛИТЫ
+    // =============================================
+    function $(sel) { return document.querySelector(sel); }
+    function el(tag, cls, html) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (html) e.innerHTML = html;
+      return e;
+    }
+    function getExercise(id) { return state.exercises.find(e => e.id === id); }
+    function getClient(id) { return state.clients.find(c => c.id === id); }
+    function getTemplate(id) { return state.templates.find(t => t.id === id); }
+    function getAssignment(id) { return state.assignments.find(a => a.id === id); }
+    function todayStr() { return new Date().toISOString().split('T')[0]; }
+    function genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5); }
+
+    // =============================================
+    // РЕНДЕР
+    // =============================================
+    function render() {
+      const app = document.getElementById('app');
+      app.innerHTML = '';
+
+      switch(state.currentView) {
+        case 'role': renderRoleScreen(app); break;
+        case 'trainer': renderTrainer(app); break;
+        case 'clientLogin': renderClientLogin(app); break;
+        case 'clientToday': renderClientToday(app); break;
+        case 'player': renderPlayer(app); break;
+        case 'summary': renderSummary(app); break;
+      }
+    }
+
+    // --- ЭКРАН ВЫБОРА РОЛИ ---
+    function renderRoleScreen(app) {
+      const screen = el('div', 'role-screen');
+      screen.innerHTML = `
+        <h1>🏋️ Фитнес-Трекер</h1>
+        <p>Выбери свою роль</p>
+        <div class="role-btns">
+          <button class="btn btn-primary btn-block" data-action="role-trainer">Тренер</button>
+          <button class="btn btn-secondary btn-block" data-action="role-client">Клиент</button>
+        </div>
+        <div class="data-bar" style="margin-top:32px; max-width:300px;">
+          <button class="btn btn-ghost btn-sm" data-action="export">📤 Экспорт</button>
+          <button class="btn btn-ghost btn-sm" data-action="import-show">📥 Импорт</button>
+        </div>
+        ${state.showImport ? `
+          <div style="max-width:300px; margin-top:12px;">
+            <input type="file" id="importFile" accept=".json" style="margin-bottom:8px;">
+            <button class="btn btn-warn btn-sm btn-block" data-action="import-do">Загрузить файл</button>
+          </div>
+        ` : ''}
+      `;
+      app.appendChild(screen);
+    }
+
+    // --- ТРЕНЕР ---
+    function renderTrainer(app) {
+      // Шапка
+      const topbar = el('div', 'topbar');
+      topbar.innerHTML = `<h1>Тренер</h1><button class="btn btn-ghost btn-sm" data-action="go-role">← Выход</button>`;
+      app.appendChild(topbar);
+
+      // Вкладки
+      const tabs = ['clients', 'exercises', 'templates', 'builder', 'assignments', 'progress'];
+      const tabNames = { clients: 'Клиенты', exercises: 'Упр.', templates: 'Заготовки', builder: 'Конструктор', assignments: 'Назначения', progress: 'Прогресс' };
+      const tabsEl = el('div', 'tabs');
+      tabs.forEach(t => {
+        const tab = el('div', 'tab' + (state.trainerTab === t ? ' active' : ''), tabNames[t]);
+        tab.dataset.action = 'tab';
+        tab.dataset.tab = t;
+        tabsEl.appendChild(tab);
+      });
+      app.appendChild(tabsEl);
+
+      // Содержимое вкладки
+      const content = el('div');
+      switch(state.trainerTab) {
+        case 'clients': renderTrainerClients(content); break;
+        case 'exercises': renderTrainerExercises(content); break;
+        case 'templates': renderTrainerTemplates(content); break;
+        case 'builder': renderTrainerBuilder(content); break;
+        case 'assignments': renderTrainerAssignments(content); break;
+        case 'progress': renderTrainerProgress(content); break;
+      }
+      app.appendChild(content);
+
+      // Данные
+      const dataBar = el('div', 'data-bar');
+      dataBar.innerHTML = `
+        <button class="btn btn-ghost btn-sm" data-action="export">📤 Экспорт JSON</button>
+        <button class="btn btn-ghost btn-sm" data-action="import-show">📥 Импорт</button>
+      `;
+      app.appendChild(dataBar);
+
+      if (state.showImport) {
+        const imp = el('div');
+        imp.innerHTML = `
+          <input type="file" id="importFile" accept=".json" style="margin-top:8px;">
+          <button class="btn btn-warn btn-sm btn-block mt-8" data-action="import-do">Загрузить файл</button>
+        `;
+        app.appendChild(imp);
+      }
+    }
+
+    function renderTrainerClients(container) {
+      container.innerHTML = '<h3 class="mb-16 text-lime">Клиенты</h3>';
+      state.clients.forEach(c => {
+        const item = el('div', 'list-item');
+        item.innerHTML = `
+          <div>
+            <div class="list-item-title">${c.name}</div>
+            <div class="list-item-sub">Код: <span class="mono text-amber">${c.code}</span></div>
+          </div>
+          <span class="text-dim">→</span>
+        `;
+        item.dataset.action = 'view-client';
+        item.dataset.clientId = c.id;
+        container.appendChild(item);
+      });
+    }
+
+    function renderTrainerExercises(container) {
+      container.innerHTML = '<h3 class="mb-16 text-lime">Библиотека упражнений</h3>';
+      state.exercises.forEach(ex => {
+        const card = el('div', 'card card-petrol');
+        card.innerHTML = `
+          <h4 class="text-blue" style="font-size:0.95rem; margin-bottom:6px;">${ex.name}</h4>
+          <p class="text-dim" style="font-size:0.8rem; line-height:1.4;">${ex.technique}</p>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderTrainerTemplates(container) {
+      container.innerHTML = '<h3 class="mb-16 text-lime">Заготовки тренировок</h3>';
+      state.templates.forEach(tpl => {
+        const card = el('div', 'card card-indigo');
+        let itemsHtml = tpl.items.map(it => {
+          const ex = getExercise(it.exercise_id);
+          return `<div class="text-dim" style="font-size:0.8rem; margin-top:4px;">• ${ex ? ex.name : '?'} — ${it.sets}×${it.reps} @ ${it.weight}кг</div>`;
+        }).join('');
+        card.innerHTML = `
+          <div class="flex-between">
+            <h4 style="font-size:1rem;">${tpl.name}</h4>
+            <button class="btn btn-primary btn-sm" data-action="assign-template" data-tpl-id="${tpl.id}">Назначить</button>
+          </div>
+          ${itemsHtml}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderTrainerBuilder(container) {
+      container.innerHTML = '<h3 class="mb-16 text-lime">Конструктор тренировки</h3>';
+
+      // Название
+      const nameGroup = el('div', 'form-group');
+      nameGroup.innerHTML = `<label>Название</label><input id="builderName" value="${state.builderState.name}" placeholder="Моя тренировка">`;
+      container.appendChild(nameGroup);
+
+      // Добавление упражнений
+      container.innerHTML += '<label class="mt-16">Добавить упражнение</label>';
+      const addRow = el('div', 'flex gap-8 mt-8');
+      addRow.style.flexWrap = 'wrap';
+      let opts = state.exercises.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+      addRow.innerHTML = `
+        <select id="builderExSel" style="flex:2;">${opts}</select>
+        <input id="builderSets" type="number" value="3" min="1" max="10" style="flex:1;" placeholder="Подх.">
+        <input id="builderReps" type="number" value="10" min="1" max="50" style="flex:1;" placeholder="Повт.">
+        <input id="builderWeight" type="number" value="40" min="0" max="500" style="flex:1;" placeholder="Вес">
+      `;
+      container.appendChild(addRow);
+      const addBtn = el('button', 'btn btn-secondary btn-block mt-8', '+ Добавить в тренировку');
+      addBtn.dataset.action = 'builder-add';
+      container.appendChild(addBtn);
+
+      // Список добавленных
+      if (state.builderState.items.length > 0) {
+        container.innerHTML += '<h4 class="mt-16 mb-8 text-blue">Состав:</h4>';
+        state.builderState.items.forEach((it, idx) => {
+          const ex = getExercise(it.exercise_id);
+          const row = el('div', 'card');
+          row.style.padding = '10px';
+          row.innerHTML = `
+            <div class="flex-between">
+              <div>
+                <strong>${ex ? ex.name : '?'}</strong>
+                <div class="text-dim mono" style="font-size:0.8rem;">${it.sets}×${it.reps} @ ${it.weight}кг</div>
+              </div>
+              <button class="btn btn-danger btn-sm" data-action="builder-remove" data-idx="${idx}">✕</button>
+            </div>
+          `;
+          container.appendChild(row);
+        });
+
+        const saveBtn = el('button', 'btn btn-primary btn-block mt-16', '💾 Сохранить заготовку');
+        saveBtn.dataset.action = 'builder-save';
+        container.appendChild(saveBtn);
+      }
+    }
+
+    function renderTrainerAssignments(container) {
+      container.innerHTML = '<h3 class="mb-16 text-lime">Назначения</h3>';
+
+      // Форма назначения
+      const form = el('div', 'card');
+      let clientOpts = state.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      let tplOpts = state.templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      form.innerHTML = `
+        <h4 class="mb-8 text-blue">Новое назначение</h4>
+        <div class="form-group"><label>Клиент</label><select id="asgnClient">${clientOpts}</select></div>
+        <div class="form-group"><label>Заготовка</label><select id="asgnTpl">${tplOpts}</select></div>
+        <div class="form-group"><label>Дата</label><input id="asgnDate" type="date" value="${todayStr()}"></div>
+        <button class="btn btn-primary btn-block" data-action="assign-create">Назначить</button>
+      `;
+      container.appendChild(form);
+
+      // Список назначений
+      container.innerHTML += '<h4 class="mt-16 mb-8 text-blue">Активные:</h4>';
+      if (state.assignments.length === 0) {
+        container.innerHTML += '<p class="text-dim">Пока нет назначений</p>';
+      }
+      state.assignments.slice().reverse().forEach(asgn => {
+        const client = getClient(asgn.client_id);
+        const statusText = asgn.status === 'done' ? '✅ Выполнена' : '⏳ Ожидает';
+        const card = el('div', 'card');
+        card.innerHTML = `
+          <div class="flex-between">
+            <div>
+              <strong>${client ? client.name : '?'}</strong>
+              <div class="text-dim" style="font-size:0.8rem;">${asgn.date} — ${asgn.template_snapshot.length} упр.</div>
+            </div>
+            <div>
+              <span style="font-size:0.8rem;">${statusText}</span>
+              <button class="btn btn-ghost btn-sm" data-action="view-pf" data-asgn-id="${asgn.id}" style="margin-left:8px;">План/Факт</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderTrainerProgress(container) {
+      container.innerHTML = '<h3 class="mb-16 text-lime">Прогресс клиентов</h3>';
+
+      const doneAssignments = state.assignments.filter(a => a.status === 'done');
+      if (doneAssignments.length === 0) {
+        container.innerHTML += '<p class="text-dim">Пока нет завершённых тренировок. Клиент должен выполнить назначение.</p>';
+        return;
+      }
+
+      doneAssignments.forEach(asgn => {
+        const client = getClient(asgn.client_id);
+        const logs = state.set_logs.filter(l => l.assignment_id === asgn.id);
+        const totalTonnage = logs.reduce((s, l) => s + (l.fact_weight * l.fact_reps), 0);
+        const avgRpe = logs.length > 0 ? (logs.reduce((s, l) => s + l.rpe, 0) / logs.length).toFixed(1) : '—';
+
+        const card = el('div', 'card card-petrol');
+        card.innerHTML = `
+          <strong>${client ? client.name : '?'}</strong> — ${asgn.date}
+          <div class="flex gap-8 mt-8">
+            <span class="mono text-lime">${totalTonnage}кг</span>
+            <span class="text-dim">тоннаж</span>
+            <span class="mono text-amber">${avgRpe}</span>
+            <span class="text-dim">средний RPE</span>
+          </div>
+          <button class="btn btn-ghost btn-sm mt-8" data-action="view-pf" data-asgn-id="${asgn.id}">Детали план/факт</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // --- ВХОД КЛИЕНТА ---
+    function renderClientLogin(app) {
+      const screen = el('div', 'role-screen');
+      screen.innerHTML = `
+        <h1 class="text-blue">Клиент</h1>
+        <p>Введи свой код из 6 символов</p>
+        <div style="max-width:250px; width:100%;">
+          <input id="clientCode" class="mono" style="text-align:center; font-size:1.5rem; letter-spacing:0.3em; text-transform:uppercase;" maxlength="6" placeholder="______" value="${state.clientLogin.code}">
+          <button class="btn btn-primary btn-block mt-16" data-action="client-enter">Войти</button>
+          <button class="btn btn-ghost btn-block mt-8" data-action="go-role">← Назад</button>
+        </div>
+      `;
+      app.appendChild(screen);
+    }
+
+    // --- КЛИЕНТ: СЕГОДНЯ ---
+    function renderClientToday(app) {
+      const client = getClient(state.activeClientId);
+      const topbar = el('div', 'topbar');
+      topbar.innerHTML = `<h1 class="text-blue">${client ? client.name : 'Клиент'}</h1><button class="btn btn-ghost btn-sm" data-action="client-logout">Выйти</button>`;
+      app.appendChild(topbar);
+
+      // Найти назначение на сегодня
+      const today = todayStr();
+      const asgn = state.assignments.find(a => a.client_id === state.activeClientId && a.date === today && a.status === 'pending');
+
+      if (!asgn) {
+        const noWorkout = el('div', 'card text-center');
+        noWorkout.innerHTML = `
+          <h3 class="text-dim mb-16">На сегодня нет тренировки</h3>
+          <p class="text-dim">Тренер ещё не назначил тренировку на ${today}</p>
+        `;
+        app.appendChild(noWorkout);
+        return;
+      }
+
+      const workout = el('div');
+      workout.innerHTML = `<h3 class="mb-16 text-lime">Сегодняшняя тренировка</h3>`;
+
+      asgn.template_snapshot.forEach((item, idx) => {
+        const ex = getExercise(item.exercise_id);
+        const card = el('div', 'card card-indigo');
+        card.innerHTML = `
+          <h4 class="text-blue" style="font-size:0.95rem;">${ex ? ex.name : '?'}</h4>
+          <div class="mono mt-8">${item.sets} подходов × ${item.reps} повт. @ ${item.weight}кг</div>
+          <p class="text-dim mt-8" style="font-size:0.75rem;">${ex ? ex.technique : ''}</p>
+        `;
+        workout.appendChild(card);
+      });
+
+      const startBtn = el('button', 'btn btn-primary btn-block mt-16', '🏋️ Начать тренировку');
+      startBtn.dataset.action = 'start-workout';
+      startBtn.dataset.asgnId = asgn.id;
+      workout.appendChild(startBtn);
+
+      app.appendChild(workout);
+    }
+
+    // --- ПЛЕЕР ТРЕНИРОВКИ ---
+    function renderPlayer(app) {
+      const ps = state.playerState;
+      if (!ps) { render(); return; }
+
+      const asgn = getAssignment(ps.assignmentId);
+      const topbar = el('div', 'topbar');
+      topbar.innerHTML = `<h1 class="text-amber">Тренировка</h1><button class="btn btn-ghost btn-sm" data-action="finish-workout">Завершить</button>`;
+      app.appendChild(topbar);
+
+      // Таймер тренировки
+      const elapsed = Math.floor((Date.now() - ps.startTime) / 60000);
+      const timerEl = el('div', 'text-center mono text-dim mb-16');
+      timerEl.textContent = `⏱ ${elapsed} мин`;
+      app.appendChild(timerEl);
+
+      // Упражнения
+      ps.items.forEach((item, exIdx) => {
+        const ex = getExercise(item.exercise_id);
+        const exDiv = el('div', 'player-exercise');
+        exDiv.innerHTML = `<h3>${ex ? ex.name : '?'}</h3><p class="text-dim" style="font-size:0.75rem; margin-bottom:12px;">План: ${item.sets}×${item.reps} @ ${item.weight}кг</p>`;
+
+        // Подходы
+        for (let s = 0; s < item.sets; s++) {
+          const logKey = `${exIdx}_${s}`;
+          const log = ps.logs[logKey] || { weight: item.weight, reps: item.reps, rpe: null };
+          const isDone = log.rpe !== null;
+
+          const setRow = el('div', 'set-row' + (isDone ? ' set-done' : ''));
+
+          // Номер подхода
+          setRow.innerHTML += `<span class="set-num">${s + 1}</span>`;
+
+          if (!isDone && exIdx === ps.currentExIdx && s === ps.currentSetIdx) {
+            // Активный подход — редактируемый
+            setRow.innerHTML += `
+              <div class="counter">
+                <button class="counter-btn" data-action="weight-down">−</button>
+                <span class="counter-val">${log.weight}</span>
+                <button class="counter-btn" data-action="weight-up">+</button>
+              </div>
+              <div class="counter">
+                <button class="counter-btn" data-action="reps-down">−</button>
+                <span class="counter-val">${log.reps}</span>
+                <button class="counter-btn" data-action="reps-up">+</button>
+              </div>
+            `;
+            // Закрыть строку и добавить RPE
+            exDiv.appendChild(setRow);
+
+            const rpeSection = el('div');
+            rpeSection.innerHTML = `<label class="mt-8">RPE (сколько сил осталось):</label>`;
+            const rpeGrid = el('div', 'rpe-grid');
+            for (let r = 6; r <= 10; r++) {
+              const btn = el('button', 'rpe-btn' + (log.rpe === r ? ' selected' : ''), r.toString());
+              btn.dataset.action = 'set-rpe';
+              btn.dataset.rpe = r;
+              rpeGrid.appendChild(btn);
+            }
+            rpeSection.appendChild(rpeGrid);
+
+            const doneBtn = el('button', 'btn btn-primary btn-block mt-8', '✓ Подход выполнен');
+            doneBtn.dataset.action = 'complete-set';
+            rpeSection.appendChild(doneBtn);
+
+            exDiv.appendChild(rpeSection);
+          } else {
+            //已完成 или будущий подход
+            setRow.innerHTML += `
+              <span class="mono ${isDone ? 'text-lime' : 'text-dim'}">${log.weight}кг × ${log.reps}</span>
+              <span class="${isDone ? 'text-amber mono' : 'text-dim'}">${isDone ? 'RPE ' + log.rpe : '—'}</span>
+            `;
+            exDiv.appendChild(setRow);
+          }
         }
 
-        if (isInIframe) {
-          // 监听父窗口主动推送的主题消息
-          window.addEventListener("message", function (event) {
-            if (event.data && typeof event.data.theme === "string") {
-              const theme = event.data.theme;
-              if (theme === "light" || theme === "dark") {
-                applyThemeToDOM(theme);
+        app.appendChild(exDiv);
+      });
+    }
+
+    // --- ИТОГИ ---
+    function renderSummary(app) {
+      const ps = state.playerState;
+      if (!ps) { state.currentView = 'clientToday'; render(); return; }
+
+      const allLogs = Object.values(ps.logs).filter(l => l.rpe !== null);
+      const totalTonnage = allLogs.reduce((s, l) => s + l.weight * l.reps, 0);
+      const avgRpe = allLogs.length > 0 ? (allLogs.reduce((s, l) => s + l.rpe, 0) / allLogs.length).toFixed(1) : '—';
+      const elapsed = Math.floor((Date.now() - ps.startTime) / 60000);
+      const totalSets = allLogs.length;
+
+      const screen = el('div');
+      screen.innerHTML = `
+        <h1 class="text-center text-lime mb-16" style="font-size:1.8rem;">🎉 Тренировка завершена!</h1>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-val">${totalTonnage}</div>
+            <div class="summary-label">Тоннаж (кг)</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-val">${elapsed}</div>
+            <div class="summary-label">Время (мин)</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-val text-amber">${avgRpe}</div>
+            <div class="summary-label">Средний RPE</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-val text-blue">${totalSets}</div>
+            <div class="summary-label">Подходов</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block mt-16" data-action="save-summary">Сохранить и выйти</button>
+      `;
+      app.appendChild(screen);
+    }
+
+    // =============================================
+    // ОБРАБОТКА ДЕЙСТВИЙ
+    // =============================================
+    document.getElementById('app').addEventListener('click', function(e) {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      switch(action) {
+        case 'role-trainer':
+          state.currentView = 'trainer';
+          state.trainerTab = 'clients';
+          saveState(); render();
+          break;
+
+        case 'role-client':
+          state.currentView = 'clientLogin';
+          state.clientLogin.code = '';
+          saveState(); render();
+          break;
+
+        case 'go-role':
+          state.currentView = 'role';
+          state.showImport = false;
+          saveState(); render();
+          break;
+
+        case 'tab':
+          state.trainerTab = btn.dataset.tab;
+          saveState(); render();
+          break;
+
+        case 'export':
+          exportData();
+          break;
+
+        case 'import-show':
+          state.showImport = !state.showImport;
+          render();
+          break;
+
+        case 'import-do':
+          importData();
+          break;
+
+        case 'builder-add': {
+          const exId = document.getElementById('builderExSel').value;
+          const sets = parseInt(document.getElementById('builderSets').value) || 3;
+          const reps = parseInt(document.getElementById('builderReps').value) || 10;
+          const weight = parseInt(document.getElementById('builderWeight').value) || 0;
+          state.builderState.items.push({ exercise_id: exId, sets, reps, weight });
+          saveState(); render();
+          break;
+        }
+
+        case 'builder-remove': {
+          const idx = parseInt(btn.dataset.idx);
+          state.builderState.items.splice(idx, 1);
+          saveState(); render();
+          break;
+        }
+
+        case 'builder-save': {
+          const nameInput = document.getElementById('builderName');
+          const name = nameInput ? nameInput.value.trim() : '';
+          if (!name) { alert('Введи название тренировки'); return; }
+          if (state.builderState.items.length === 0) { alert('Добавь хотя бы одно упражнение'); return; }
+          state.templates.push({
+            id: genId(),
+            name: name,
+            trainer_id: 'trainer_1',
+            items: JSON.parse(JSON.stringify(state.builderState.items))
+          });
+          state.builderState = { items: [], name: '' };
+          state.trainerTab = 'templates';
+          saveState(); render();
+          break;
+        }
+
+        case 'assign-template': {
+          state.trainerTab = 'assignments';
+          saveState(); render();
+          // Прокрутить к форме
+          setTimeout(() => {
+            const sel = document.getElementById('asgnTpl');
+            if (sel) sel.value = btn.dataset.tplId;
+          }, 50);
+          break;
+        }
+
+        case 'assign-create': {
+          const clientId = document.getElementById('asgnClient').value;
+          const tplId = document.getElementById('asgnTpl').value;
+          const date = document.getElementById('asgnDate').value;
+          const tpl = getTemplate(tplId);
+          if (!tpl) return;
+          state.assignments.push({
+            id: genId(),
+            client_id: clientId,
+            trainer_id: 'trainer_1',
+            date: date,
+            template_snapshot: JSON.parse(JSON.stringify(tpl.items)),
+            status: 'pending'
+          });
+          saveState(); render();
+          break;
+        }
+
+        case 'view-pf': {
+          const asgnId = btn.dataset.asgnId;
+          showPlanFact(asgnId);
+          break;
+        }
+
+        case 'client-enter': {
+          const codeInput = document.getElementById('clientCode');
+          const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
+          const client = state.clients.find(c => c.code === code);
+          if (!client) { alert('Неверный код. Проверь и попробуй снова.'); return; }
+          state.activeClientId = client.id;
+          state.currentView = 'clientToday';
+          saveState(); render();
+          break;
+        }
+
+        case 'client-logout':
+          state.activeClientId = null;
+          state.activeAssignmentId = null;
+          state.playerState = null;
+          state.currentView = 'role';
+          saveState(); render();
+          break;
+
+        case 'start-workout': {
+          const asgnId = btn.dataset.asgnId;
+          const asgn = getAssignment(asgnId);
+          if (!asgn) return;
+          state.playerState = {
+            assignmentId: asgnId,
+            startTime: Date.now(),
+            items: JSON.parse(JSON.stringify(asgn.template_snapshot)),
+            currentExIdx: 0,
+            currentSetIdx: 0,
+            logs: {}
+          };
+          state.currentView = 'player';
+          saveState(); render();
+          break;
+        }
+
+        case 'weight-up':
+          if (state.playerState) {
+            const key = `${state.playerState.currentExIdx}_${state.playerState.currentSetIdx}`;
+            if (!state.playerState.logs[key]) state.playerState.logs[key] = { weight: state.playerState.items[state.playerState.currentExIdx].weight, reps: state.playerState.items[state.playerState.currentExIdx].reps, rpe: null };
+            state.playerState.logs[key].weight += 2.5;
+            saveState(); render();
+          }
+          break;
+
+        case 'weight-down':
+          if (state.playerState) {
+            const key2 = `${state.playerState.currentExIdx}_${state.playerState.currentSetIdx}`;
+            if (!state.playerState.logs[key2]) state.playerState.logs[key2] = { weight: state.playerState.items[state.playerState.currentExIdx].weight, reps: state.playerState.items[state.playerState.currentExIdx].reps, rpe: null };
+            state.playerState.logs[key2].weight = Math.max(0, state.playerState.logs[key2].weight - 2.5);
+            saveState(); render();
+          }
+          break;
+
+        case 'reps-up':
+          if (state.playerState) {
+            const key3 = `${state.playerState.currentExIdx}_${state.playerState.currentSetIdx}`;
+            if (!state.playerState.logs[key3]) state.playerState.logs[key3] = { weight: state.playerState.items[state.playerState.currentExIdx].weight, reps: state.playerState.items[state.playerState.currentExIdx].reps, rpe: null };
+            state.playerState.logs[key3].reps += 1;
+            saveState(); render();
+          }
+          break;
+
+        case 'reps-down':
+          if (state.playerState) {
+            const key4 = `${state.playerState.currentExIdx}_${state.playerState.currentSetIdx}`;
+            if (!state.playerState.logs[key4]) state.playerState.logs[key4] = { weight: state.playerState.items[state.playerState.currentExIdx].weight, reps: state.playerState.items[state.playerState.currentExIdx].reps, rpe: null };
+            state.playerState.logs[key4].reps = Math.max(1, state.playerState.logs[key4].reps - 1);
+            saveState(); render();
+          }
+          break;
+
+        case 'set-rpe': {
+          if (state.playerState) {
+            const rpe = parseInt(btn.dataset.rpe);
+            const key5 = `${state.playerState.currentExIdx}_${state.playerState.currentSetIdx}`;
+            if (!state.playerState.logs[key5]) state.playerState.logs[key5] = { weight: state.playerState.items[state.playerState.currentExIdx].weight, reps: state.playerState.items[state.playerState.currentExIdx].reps, rpe: null };
+            state.playerState.logs[key5].rpe = rpe;
+            saveState(); render();
+          }
+          break;
+        }
+
+        case 'complete-set': {
+          if (state.playerState) {
+            const ps = state.playerState;
+            const item = ps.items[ps.currentExIdx];
+            // Перейти к следующему подходу
+            if (ps.currentSetIdx < item.sets - 1) {
+              ps.currentSetIdx++;
+            } else {
+              // Следующее упражнение
+              if (ps.currentExIdx < ps.items.length - 1) {
+                ps.currentExIdx++;
+                ps.currentSetIdx = 0;
+              } else {
+                // Тренировка закончена
+                state.currentView = 'summary';
               }
             }
-          });
-        } else {
-          // 非 iframe 环境，使用默认 light 主题
-          applyThemeToDOM("light");
-        }
-      })();
-    </script>
-      <script>
-      (function () {
-        if (window.self === window.top) return;
-        var reported = {};
-        window.addEventListener("error", function (event) {
-          // 资源加载失败的 error 事件没有 message，此处仅上报 JS 运行时错误
-          if (!event || !event.message) return;
-          var key =
-            event.message + "|" + (event.filename || "") + "|" + (event.lineno || 0);
-          if (reported[key]) return; // 相同错误只上报一次，避免渲染循环刷屏
-          reported[key] = true;
-          try {
-            window.parent.postMessage(
-              {
-                type: "sandbox-runtime-error",
-                payload: {
-                  message: String(event.message).slice(0, 500),
-                  filename: event.filename || "",
-                  lineno: event.lineno || 0,
-                  colno: event.colno || 0,
-                  stack:
-                    event.error && event.error.stack
-                      ? String(event.error.stack).slice(0, 2000)
-                      : ""
-                }
-              },
-              "*"
-            );
-          } catch (e) {
-            /* 上报失败不影响页面运行 */
+            saveState(); render();
           }
+          break;
+        }
+
+        case 'finish-workout':
+          if (confirm('Завершить тренировку и посмотреть итоги?')) {
+            state.currentView = 'summary';
+            saveState(); render();
+          }
+          break;
+
+        case 'save-summary': {
+          if (!state.playerState) { state.currentView = 'clientToday'; render(); return; }
+          const ps = state.playerState;
+          const asgn = getAssignment(ps.assignmentId);
+          if (asgn) {
+            asgn.status = 'done';
+            // Сохранить логи
+            Object.entries(ps.logs).forEach(([key, log]) => {
+              if (log.rpe !== null) {
+                const [exIdx, setNum] = key.split('_').map(Number);
+                const item = ps.items[exIdx];
+                state.set_logs.push({
+                  id: genId(),
+                  assignment_id: asgn.id,
+                  exercise_id: item.exercise_id,
+                  set_num: setNum + 1,
+                  plan_weight: item.weight,
+                  plan_reps: item.reps,
+                  fact_weight: log.weight,
+                  fact_reps: log.reps,
+                  rpe: log.rpe
+                });
+              }
+            });
+          }
+          state.playerState = null;
+          state.currentView = 'clientToday';
+          saveState(); render();
+          break;
+        }
+      }
+    });
+
+    // Обработка ввода кода клиента
+    document.getElementById('app').addEventListener('input', function(e) {
+      if (e.target.id === 'clientCode') {
+        state.clientLogin.code = e.target.value.toUpperCase();
+      }
+      if (e.target.id === 'builderName') {
+        state.builderState.name = e.target.value;
+      }
+    });
+
+    // =============================================
+    // ПЛАН/ФАКТ (модальное окно)
+    // =============================================
+    function showPlanFact(asgnId) {
+      const asgn = getAssignment(asgnId);
+      if (!asgn) return;
+      const client = getClient(asgn.client_id);
+      const logs = state.set_logs.filter(l => l.assignment_id === asgnId);
+
+      let html = `<h3 class="text-lime mb-16">План / Факт</h3>`;
+      html += `<p class="mb-8"><strong>${client ? client.name : '?'}</strong> — ${asgn.date}</p>`;
+
+      if (logs.length === 0) {
+        html += '<p class="text-dim">Клиент ещё не выполнил тренировку</p>';
+      } else {
+        // Группируем по упражнениям
+        const byExercise = {};
+        logs.forEach(l => {
+          if (!byExercise[l.exercise_id]) byExercise[l.exercise_id] = [];
+          byExercise[l.exercise_id].push(l);
         });
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+        Object.entries(byExercise).forEach(([exId, exLogs]) => {
+          const ex = getExercise(exId);
+          html += `<div class="card"><h4 class="text-blue mb-8" style="font-size:0.9rem;">${ex ? ex.name : '?'}</h4>`;
+          exLogs.forEach(l => {
+            html += `<div class="pf-row">
+              <span class="pf-plan">План: ${l.plan_weight}кг × ${l.plan_reps}</span>
+              <span class="pf-fact">Факт: ${l.fact_weight}кг × ${l.fact_reps} <span class="text-amber">RPE ${l.rpe}</span></span>
+            </div>`;
+          });
+          html += '</div>';
+        });
+      }
+
+      html += `<button class="btn btn-ghost btn-block mt-16" onclick="this.parentElement.remove()">Закрыть</button>`;
+
+      const modal = el('div');
+      modal.style.cssText = 'position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:1000; padding:20px; overflow-y:auto;';
+      const inner = el('div');
+      inner.style.cssText = 'max-width:440px; margin:40px auto; background:var(--surface); border-radius:12px; padding:20px;';
+      inner.innerHTML = html;
+      modal.appendChild(inner);
+      modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
+      document.body.appendChild(modal);
+    }
+
+    // =============================================
+    // ЭКСПОРТ / ИМПОРТ
+    // =============================================
+    function exportData() {
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fittracker_export_${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData() {
+      const fileInput = document.getElementById('importFile');
+      if (!fileInput || !fileInput.files[0]) { alert('Выбери файл'); return; }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported.exercises && imported.clients) {
+            state = imported;
+            state.currentView = 'role';
+            state.playerState = null;
+            saveState();
+            render();
+            alert('Данные загружены!');
+          } else {
+            alert('Неверный формат файла');
+          }
+        } catch(err) {
+          alert('Ошибка чтения файла: ' + err.message);
+        }
+      };
+      reader.readAsText(fileInput.files[0]);
+    }
+
+    // =============================================
+    // ЗАПУСК
+    // =============================================
+    render();
+  </script>
+</body>
 </html>
