@@ -65,4 +65,17 @@ assert.strictEqual(FitData.recordedSets(demo, a.id), 8);
 assert.strictEqual(a.status, "assigned", "после сброса статус возвращается к назначено");
 assert.strictEqual(FitData.clearSet(demo, a.id, 0, 0), false, "сброс незаписанного подхода ничего не делает");
 
+var tpl = FitData.addTemplate(demo, "Тестовая", [{ exercise_id: "ex_squat", sets: 2, reps: 8, weight: 50 }]);
+assert.ok(tpl, "заготовка создаётся");
+assert.strictEqual(demo.templates.length, 2);
+assert.strictEqual(FitData.addTemplate(demo, "", [{ exercise_id: "ex_squat", sets: 1, reps: 1 }]), null, "без названия заготовка не создаётся");
+assert.strictEqual(FitData.addTemplate(demo, "Пустая", []), null, "без упражнений заготовка не создаётся");
+
+var asg = FitData.addAssignment(demo, tpl.id, "cl_demo", FitData.todayISO());
+assert.ok(asg, "назначение создаётся");
+assert.strictEqual(asg.snapshot[0].name, "Приседания со штангой", "снимок содержит названия упражнений");
+assert.strictEqual(asg.status, "assigned");
+assert.strictEqual(FitData.addAssignment(demo, "нет_такой", "cl_demo", FitData.todayISO()), null, "несуществующая заготовка не назначается");
+assert.strictEqual(FitData.addAssignment(demo, tpl.id, "нет_такого", FitData.todayISO()), null, "несуществующий клиент не получает назначение");
+
 console.log("data.js: все проверки прошли");

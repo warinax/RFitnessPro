@@ -149,6 +149,38 @@ var FitData = (function () {
     return state.set_log.length < before;
   }
 
+  function addTemplate(state, name, items) {
+    var trimmed = String(name || "").trim();
+    if (!trimmed || !Array.isArray(items) || items.length === 0) return null;
+    var template = { id: uid("tpl"), trainer_id: state.trainer.id, name: trimmed, items: items };
+    state.templates.push(template);
+    logChange(state, "Создана заготовка: " + trimmed);
+    return template;
+  }
+
+  function addAssignment(state, templateId, clientId, date) {
+    var template = state.templates.filter(function (t) { return t.id === templateId; })[0];
+    var client = state.clients.filter(function (c) { return c.id === clientId; })[0];
+    if (!template || !client || !date) return null;
+    var snapshot = template.items.map(function (it) {
+      var ex = state.exercises.filter(function (e) { return e.id === it.exercise_id; })[0];
+      return { name: ex ? ex.name : "Упражнение", sets: it.sets, reps: it.reps, weight: it.weight };
+    });
+    var assignment = {
+      id: uid("as"),
+      trainer_id: state.trainer.id,
+      client_id: clientId,
+      template_id: templateId,
+      template_name: template.name,
+      date: date,
+      status: "assigned",
+      snapshot: snapshot
+    };
+    state.assignments.push(assignment);
+    logChange(state, "Назначена тренировка: " + template.name + " → " + client.name);
+    return assignment;
+  }
+
   function exportJSON(state) {
     var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
@@ -177,6 +209,8 @@ var FitData = (function () {
     plannedSets: plannedSets,
     recordedSets: recordedSets,
     recordSet: recordSet,
-    clearSet: clearSet
+    clearSet: clearSet,
+    addTemplate: addTemplate,
+    addAssignment: addAssignment
   };
 })();

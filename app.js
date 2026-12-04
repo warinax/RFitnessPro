@@ -13,6 +13,9 @@
   var dataMessage = "";
   var drafts = {};
   var rest = { active: false, end: 0 };
+  var builder = { name: "", exerciseId: "", sets: "3", reps: "10", weight: "", items: [] };
+  var assignDraft = null;
+  var templatesMessage = "";
 
   var root = document.getElementById("app");
 
@@ -91,6 +94,7 @@
       btn.type = "button";
       btn.addEventListener("click", function () {
         trainerTab = pair[0];
+        templatesMessage = "";
         render();
       });
       tabs.appendChild(btn);
@@ -140,6 +144,8 @@
   function templatesPanel() {
     var panel = el("section");
     panel.appendChild(el("h2", "section-title", "Заготовки (" + state.templates.length + ")"));
+    if (templatesMessage) panel.appendChild(el("p", "data-message", templatesMessage));
+    if (assignDraft) panel.appendChild(assignCard());
     state.templates.forEach(function (t) {
       var card = el("div", "card");
       card.appendChild(el("h3", null, t.name));
@@ -150,14 +156,178 @@
         row.appendChild(el("span", "num", setsLabel(it)));
         card.appendChild(row);
       });
+      var assignBtn = el("button", "btn btn-electric", "Назначить клиенту");
+      assignBtn.type = "button";
+      assignBtn.addEventListener("click", function () {
+        assignDraft = {
+          templateId: t.id,
+          clientId: state.clients[0] ? state.clients[0].id : "",
+          date: FitData.todayISO()
+        };
+        templatesMessage = "";
+        render();
+      });
+      card.appendChild(assignBtn);
       panel.appendChild(card);
     });
+    panel.appendChild(builderCard());
     return panel;
+  }
+
+  function assignCard() {
+    var template = state.templates.filter(function (t) { return t.id === assignDraft.templateId; })[0];
+    var card = el("div", "card assign-card");
+    card.appendChild(el("h3", null, "Назначить: " + (template ? template.name : "")));
+    if (state.clients.length === 0) {
+      card.appendChild(el("p", "error", "Сначала добавь клиента — это следующий шаг."));
+    }
+
+    var clientField = el("label", "field");
+    clientField.appendChild(el("span", "field-label", "Клиент"));
+    var clientSelect = el("select", "select-input");
+    state.clients.forEach(function (c) {
+      var opt = el("option", null, c.name + " · " + c.code);
+      opt.value = c.id;
+      if (c.id === assignDraft.clientId) opt.selected = true;
+      clientSelect.appendChild(opt);
+    });
+    clientSelect.addEventListener("change", function () { assignDraft.clientId = clientSelect.value; });
+    clientField.appendChild(clientSelect);
+    card.appendChild(clientField);
+
+    var dateField = el("label", "field");
+    dateField.appendChild(el("span", "field-label", "Дата тренировки"));
+    var dateInput = el("input", "num-input date-input");
+    dateInput.type = "date";
+    dateInput.value = assignDraft.date;
+    dateInput.addEventListener("change", function () { assignDraft.date = dateInput.value; });
+    dateField.appendChild(dateInput);
+    card.appendChild(dateField);
+
+    var err = el("p", "error", "");
+    var okBtn = el("button", "btn btn-lime", "Назначить");
+    okBtn.type = "button";
+    okBtn.addEventListener("click", function () {
+      if (!assignDraft.clientId) { err.textContent = "Выбери клиента."; return; }
+      if (!assignDraft.date) { err.textContent = "Выбери дату."; return; }
+      var created = FitData.addAssignment(state, assignDraft.templateId, assignDraft.clientId, assignDraft.date);
+      if (!created) { err.textContent = "Не удалось назначить: заготовка или клиент не найдены."; return; }
+      FitData.save(state);
+      assignDraft = null;
+      templatesMessage = "Тренировка назначена. Клиент увидит её в своём окне в указанную дату.";
+      trainerTab = "assignments";
+      render();
+    });
+    var cancelBtn = el("button", "btn", "Отмена");
+    cancelBtn.type = "button";
+    cancelBtn.addEventListener("click", function () {
+      assignDraft = null;
+      render();
+    });
+    card.appendChild(err);
+    card.appendChild(okBtn);
+    card.appendChild(cancelBtn);
+    return card;
+  }
+
+  function labeledInput(labelText, value, inputMode, onChange) {
+    var field = el("label", "field");
+    field.appendChild(el("span", "field-label", labelText));
+    var input = el("input", "num-input");
+    input.type = "text";
+    input.inputMode = inputMode;
+    input.value = value;
+    input.addEventListener("input", function () { onChange(input.value); });
+    field.appendChild(input);
+    return field;
+  }
+
+  function builderCard() {
+    var card = el("div", "card");
+    card.appendChild(el("h3", null, "Новая заготовка"));
+
+    var nameField = el("label", "field");
+    nameField.appendChild(el("span", "field-label", "Название тренировки"));
+    var nameInput = el("input", "text-input");
+    nameInput.type = "text";
+    nameInput.placeholder = "Например «Фулбоди Б»";
+    nameInput.value = builder.name;
+    nameInput.addEventListener("input", function () { builder.name = nameInput.value; });
+    nameField.appendChild(nameInput);
+    card.appendChild(nameField);
+
+    builder.items.forEach(function (it, idx) {
+      var ex = exerciseById(it.exercise_id);
+      var row = el("div", "row");
+      row.appendChild(el("span", "row-name", ex ? ex.name : "Упражнение"));
+      row.appendChild(el("span", "num", setsLabel(it)));
+      var remove = el("button", "btn btn-small", "Убрать");
+      remove.type = "button";
+      remove.addEventListener("click", function () {
+        builder.items.splice(idx, 1);
+        render();
+      });
+      row.appendChild(remove);
+      card.appendChild(row);
+    });
+
+    if (!builder.exerciseId && state.exercises[0]) builder.exerciseId = state.exercises[0].id;
+    var addRow = el("div", "builder-row");
+    var exSelect = el("select", "select-input");
+    state.exercises.forEach(function (ex) {
+      var opt = el("option", null, ex.name);
+      opt.value = ex.id;
+      if (ex.id === builder.exerciseId) opt.selected = true;
+      exSelect.appendChild(opt);
+    });
+    exSelect.addEventListener("change", function () { builder.exerciseId = exSelect.value; });
+    addRow.appendChild(exSelect);
+    addRow.appendChild(labeledInput("Подходы", builder.sets, "numeric", function (v) { builder.sets = v; }));
+    addRow.appendChild(labeledInput("Повторы", builder.reps, "numeric", function (v) { builder.reps = v; }));
+    addRow.appendChild(labeledInput("Вес, кг", builder.weight, "decimal", function (v) { builder.weight = v; }));
+    card.appendChild(addRow);
+
+    var builderErr = el("p", "error", "");
+    var addBtn = el("button", "btn", "Добавить упражнение");
+    addBtn.type = "button";
+    addBtn.addEventListener("click", function () {
+      var sets = parseInt(builder.sets, 10);
+      var reps = parseInt(builder.reps, 10);
+      var weightRaw = String(builder.weight).trim();
+      var weight = weightRaw === "" ? null : parseFloat(weightRaw.replace(",", "."));
+      if (!builder.exerciseId || !(sets >= 1) || !(reps >= 1) || (weight !== null && !(weight >= 0))) {
+        builderErr.textContent = "Проверь: подходы и повторы от 1, вес — число или пусто.";
+        return;
+      }
+      builder.items.push({ exercise_id: builder.exerciseId, sets: sets, reps: reps, weight: weight });
+      builderErr.textContent = "";
+      render();
+    });
+    card.appendChild(addBtn);
+
+    var saveBtn = el("button", "btn btn-lime", "Сохранить заготовку");
+    saveBtn.type = "button";
+    saveBtn.addEventListener("click", function () {
+      var created = FitData.addTemplate(state, builder.name, builder.items);
+      if (!created) {
+        builderErr.textContent = "Впиши название и добавь хотя бы одно упражнение.";
+        return;
+      }
+      FitData.save(state);
+      builder.name = "";
+      builder.items = [];
+      templatesMessage = "Заготовка «" + created.name + "» сохранена. Назначь её клиенту.";
+      render();
+    });
+    card.appendChild(saveBtn);
+    card.appendChild(builderErr);
+    return card;
   }
 
   function assignmentsPanel() {
     var panel = el("section");
     panel.appendChild(el("h2", "section-title", "Назначения (" + state.assignments.length + ")"));
+    if (templatesMessage) panel.appendChild(el("p", "data-message", templatesMessage));
     if (state.assignments.length === 0) panel.appendChild(el("p", "muted", "Пока нет назначений."));
     state.assignments.forEach(function (a) {
       var client = clientById(a.client_id);
@@ -255,7 +425,7 @@
 
     card.appendChild(el("p", "data-message", dataMessage));
     panel.appendChild(card);
-    panel.appendChild(el("p", "muted", "Конструктор тренировок, плеер клиента и синхронизация — следующие шаги."));
+    panel.appendChild(el("p", "muted", "Плеер и конструктор готовы. Синхронизация между устройствами — следующий шаг."));
     return panel;
   }
 
@@ -297,7 +467,7 @@
       wrap.appendChild(playerCard(a));
     });
 
-    wrap.appendChild(el("p", "muted", "Конструктор новых тренировок — следующий шаг."));
+    wrap.appendChild(el("p", "muted", "Новые тренировки тренер собирает и назначает в окне «Тренер» → «Заготовки»."));
 
     var logoutBtn = el("button", "btn", "Выйти");
     logoutBtn.type = "button";
