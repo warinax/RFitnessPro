@@ -35,6 +35,7 @@ assert.strictEqual(FitData.validate({}), false);
 assert.strictEqual(FitData.validate([]), false);
 
 assert.strictEqual(demo.clients[0].code.length, 6, "код клиента — 6 символов");
+assert.strictEqual(demo.settings.restTimer, false, "таймер отдыха по умолчанию выключен");
 assert.strictEqual(demo.assignments[0].snapshot.length, demo.templates[0].items.length, "снимок назначения совпадает с заготовкой");
 assert.strictEqual(demo.assignments[0].date, FitData.todayISO(), "демо-назначение датировано сегодня");
 

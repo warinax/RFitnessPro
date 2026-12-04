@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #14161b;
   --plane: #1d2733;
   --plane-2: #232f40;
@@ -304,6 +305,28 @@ h3 {
   display: flex;
   gap: 8px;
   margin: 8px 0;
+}
+
+.field {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field .num-input {
+  width: 100%;
+}
+
+.field-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rpe-caption {
+  display: block;
+  margin-bottom: 4px;
 }
 
 .num-input {

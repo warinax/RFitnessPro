@@ -277,6 +277,17 @@
     if (todays.length === 0) {
       wrap.appendChild(el("p", "muted", "На сегодня тренировок нет."));
     }
+    var timerBtn = el("button", "btn" + (state.settings.restTimer ? " btn-electric" : ""), state.settings.restTimer ? "Таймер отдыха: включён" : "Таймер отдыха: выключен");
+    timerBtn.type = "button";
+    timerBtn.setAttribute("aria-pressed", state.settings.restTimer ? "true" : "false");
+    timerBtn.addEventListener("click", function () {
+      state.settings.restTimer = !state.settings.restTimer;
+      if (!state.settings.restTimer) rest.active = false;
+      FitData.save(state);
+      render();
+    });
+    wrap.appendChild(timerBtn);
+
     if (rest.active) wrap.appendChild(restCard());
 
     if (todays.length > 0) {
@@ -368,25 +379,28 @@
     }
 
     var fields = el("div", "set-fields");
+    var weightField = el("label", "field");
+    weightField.appendChild(el("span", "field-label", "Вес, кг"));
     var weightInput = el("input", "num-input");
     weightInput.type = "text";
     weightInput.inputMode = "decimal";
-    weightInput.placeholder = "вес, кг";
     weightInput.value = drafts[key].weight;
-    weightInput.setAttribute("aria-label", "Вес в килограммах");
     weightInput.addEventListener("input", function () { drafts[key].weight = weightInput.value; });
+    weightField.appendChild(weightInput);
+    var repsField = el("label", "field");
+    repsField.appendChild(el("span", "field-label", "Повторы"));
     var repsInput = el("input", "num-input");
     repsInput.type = "text";
     repsInput.inputMode = "numeric";
-    repsInput.placeholder = "повторы";
     repsInput.value = drafts[key].reps;
-    repsInput.setAttribute("aria-label", "Количество повторов");
     repsInput.addEventListener("input", function () { drafts[key].reps = repsInput.value; });
-    fields.appendChild(weightInput);
-    fields.appendChild(repsInput);
+    repsField.appendChild(repsInput);
+    fields.appendChild(weightField);
+    fields.appendChild(repsField);
     box.appendChild(fields);
 
     var setErr = el("p", "error", "");
+    box.appendChild(el("span", "field-label rpe-caption", "Усилие (RPE):"));
     var rpeRow = el("div", "rpe-row");
     [6, 7, 8, 9, 10].forEach(function (r) {
       var btn = el("button", "rpe-btn", String(r));
@@ -403,7 +417,7 @@
         if (!result) return;
         FitData.save(state);
         delete drafts[key];
-        if (!result.done) {
+        if (!result.done && state.settings.restTimer) {
           rest.active = true;
           rest.end = Date.now() + 90000;
         }

@@ -61,7 +61,7 @@ var FitData = (function () {
       change_log: [
         { id: uid("log"), at: new Date().toISOString(), action: "Созданы демо-данные" }
       ],
-      settings: { sound: true }
+      settings: { sound: true, restTimer: false }
     };
   }
 
