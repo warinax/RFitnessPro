@@ -11,8 +11,17 @@
   var trainerTab = "clients";
   var clientSession = null;
   var dataMessage = "";
+  var drafts = {};
+  var rest = { active: false, end: 0 };
 
   var root = document.getElementById("app");
+
+  setInterval(function () {
+    var node = document.getElementById("rest-seconds");
+    if (!node || !rest.active) return;
+    var left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+    node.textContent = left > 0 ? left + " сек" : "Отдых закончен — следующий подход";
+  }, 1000);
 
   var TABS = [
     ["clients", "Клиенты"],
@@ -159,6 +168,26 @@
       meta.appendChild(el("span", "num", formatDate(a.date)));
       meta.appendChild(document.createTextNode(" · " + (STATUS_LABELS[a.status] || a.status)));
       card.appendChild(meta);
+      var total = FitData.plannedSets(a);
+      var recorded = FitData.recordedSets(state, a.id);
+      if (total > 0) {
+        card.appendChild(el("p", "num progress-line", "Подходы: " + recorded + " / " + total));
+      }
+      if (recorded > 0) {
+        (a.snapshot || []).forEach(function (item, exIdx) {
+          var logs = state.set_log.filter(function (s) {
+            return s.assignment_id === a.id && s.exercise_index === exIdx;
+          }).sort(function (x, y) { return x.set_index - y.set_index; });
+          if (logs.length === 0) return;
+          card.appendChild(el("p", "ex-title-small", item.name));
+          logs.forEach(function (s) {
+            var row = el("div", "row");
+            row.appendChild(el("span", "row-name", "Подход " + (s.set_index + 1)));
+            row.appendChild(el("span", "num", s.weight + " кг × " + s.reps + " · RPE " + s.rpe));
+            card.appendChild(row);
+          });
+        });
+      }
       panel.appendChild(card);
     });
     return panel;
@@ -248,28 +277,143 @@
     if (todays.length === 0) {
       wrap.appendChild(el("p", "muted", "На сегодня тренировок нет."));
     }
+    if (rest.active) wrap.appendChild(restCard());
+
+    if (todays.length > 0) {
+      wrap.appendChild(el("p", "muted rpe-legend", "RPE — усилие: 10 — отказ, 9 — остался 1 повтор, 8 — 2, 7 — 3, 6 — 4 и больше. Нажми кнопку усилия, чтобы записать подход."));
+    }
     todays.forEach(function (a) {
-      var card = el("section", "card");
-      card.appendChild(el("h3", null, a.template_name || "Тренировка"));
-      (a.snapshot || []).forEach(function (item) {
-        var row = el("div", "row");
-        row.appendChild(el("span", "row-name", item.name));
-        row.appendChild(el("span", "num", setsLabel(item)));
-        card.appendChild(row);
-      });
-      wrap.appendChild(card);
+      wrap.appendChild(playerCard(a));
     });
 
-    wrap.appendChild(el("p", "muted", "Отметка подходов, RPE и таймер отдыха появятся на следующем шаге."));
+    wrap.appendChild(el("p", "muted", "Конструктор новых тренировок — следующий шаг."));
 
     var logoutBtn = el("button", "btn", "Выйти");
     logoutBtn.type = "button";
     logoutBtn.addEventListener("click", function () {
       clientSession = null;
+      drafts = {};
+      rest.active = false;
       render();
     });
     wrap.appendChild(logoutBtn);
     return wrap;
+  }
+
+  function restCard() {
+    var card = el("section", "card rest-card");
+    card.appendChild(el("h3", null, "Отдых"));
+    var left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+    var seconds = el("p", "num rest-seconds", left > 0 ? left + " сек" : "Отдых закончен — следующий подход");
+    seconds.id = "rest-seconds";
+    card.appendChild(seconds);
+    var skip = el("button", "btn", "Пропустить отдых");
+    skip.type = "button";
+    skip.addEventListener("click", function () {
+      rest.active = false;
+      render();
+    });
+    card.appendChild(skip);
+    return card;
+  }
+
+  function playerCard(a) {
+    var card = el("section", "card player");
+    card.appendChild(el("h3", null, a.template_name || "Тренировка"));
+    var total = FitData.plannedSets(a);
+    var recorded = FitData.recordedSets(state, a.id);
+    card.appendChild(el("p", "muted num", "Записано подходов: " + recorded + " / " + total));
+    if (a.status === "done") {
+      card.appendChild(el("p", "done-banner", "Тренировка пройдена — тренер видит результат."));
+    }
+    (a.snapshot || []).forEach(function (item, exIdx) {
+      card.appendChild(el("h4", "ex-title", item.name));
+      card.appendChild(el("p", "muted", "План: " + setsLabel(item)));
+      for (var s = 0; s < item.sets; s++) {
+        card.appendChild(setBox(a, item, exIdx, s));
+      }
+    });
+    return card;
+  }
+
+  function setBox(a, item, exIdx, setIdx) {
+    var logged = FitData.findSet(state, a.id, exIdx, setIdx);
+    var box = el("div", "set-box" + (logged ? " set-done" : ""));
+    var head = el("div", "row");
+    head.appendChild(el("span", "row-name", "Подход " + (setIdx + 1)));
+
+    if (logged) {
+      head.appendChild(el("span", "num", logged.weight + " кг × " + logged.reps + " · RPE " + logged.rpe));
+      box.appendChild(head);
+      var undo = el("button", "btn btn-small", "Сбросить");
+      undo.type = "button";
+      undo.addEventListener("click", function () {
+        FitData.clearSet(state, a.id, exIdx, setIdx);
+        FitData.save(state);
+        render();
+      });
+      box.appendChild(undo);
+      return box;
+    }
+
+    head.appendChild(el("span", "num muted", "план " + item.reps + " повт" + (item.weight ? " · " + item.weight + " кг" : "")));
+    box.appendChild(head);
+
+    var key = a.id + ":" + exIdx + ":" + setIdx;
+    if (!drafts[key]) {
+      drafts[key] = {
+        weight: item.weight != null ? String(item.weight) : "",
+        reps: String(item.reps)
+      };
+    }
+
+    var fields = el("div", "set-fields");
+    var weightInput = el("input", "num-input");
+    weightInput.type = "text";
+    weightInput.inputMode = "decimal";
+    weightInput.placeholder = "вес, кг";
+    weightInput.value = drafts[key].weight;
+    weightInput.setAttribute("aria-label", "Вес в килограммах");
+    weightInput.addEventListener("input", function () { drafts[key].weight = weightInput.value; });
+    var repsInput = el("input", "num-input");
+    repsInput.type = "text";
+    repsInput.inputMode = "numeric";
+    repsInput.placeholder = "повторы";
+    repsInput.value = drafts[key].reps;
+    repsInput.setAttribute("aria-label", "Количество повторов");
+    repsInput.addEventListener("input", function () { drafts[key].reps = repsInput.value; });
+    fields.appendChild(weightInput);
+    fields.appendChild(repsInput);
+    box.appendChild(fields);
+
+    var setErr = el("p", "error", "");
+    var rpeRow = el("div", "rpe-row");
+    [6, 7, 8, 9, 10].forEach(function (r) {
+      var btn = el("button", "rpe-btn", String(r));
+      btn.type = "button";
+      btn.setAttribute("aria-label", "RPE " + r);
+      btn.addEventListener("click", function () {
+        var weight = parseFloat(String(drafts[key].weight).replace(",", "."));
+        var reps = parseInt(drafts[key].reps, 10);
+        if (!(weight >= 0) || !(reps >= 1)) {
+          setErr.textContent = "Впиши вес (можно 0) и повторы (от 1), затем нажми усилие.";
+          return;
+        }
+        var result = FitData.recordSet(state, a.id, exIdx, setIdx, { weight: weight, reps: reps, rpe: r });
+        if (!result) return;
+        FitData.save(state);
+        delete drafts[key];
+        if (!result.done) {
+          rest.active = true;
+          rest.end = Date.now() + 90000;
+        }
+        render();
+      });
+      rpeRow.appendChild(btn);
+    });
+    box.appendChild(rpeRow);
+    box.appendChild(setErr);
+    return box;
   }
 
   function loginCard() {

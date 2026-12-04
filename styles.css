@@ -268,6 +268,112 @@ h3 {
   display: none;
 }
 
+.ex-title {
+  font-family: Oswald, "Arial Narrow", Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 16px;
+  color: var(--text);
+  margin: 16px 0 2px;
+}
+
+.ex-title-small {
+  font-size: 14px;
+  color: var(--amber);
+  margin: 10px 0 2px;
+}
+
+.progress-line {
+  color: var(--electric);
+  margin: 4px 0;
+}
+
+.set-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  background-color: var(--plane-2);
+}
+
+.set-box.set-done {
+  border-color: var(--lime);
+}
+
+.set-fields {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.num-input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 18px;
+  text-align: center;
+  color: var(--text);
+  background-color: var(--plane);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.num-input:focus {
+  outline: 2px solid var(--electric);
+  outline-offset: 1px;
+}
+
+.rpe-row {
+  display: flex;
+  gap: 6px;
+}
+
+.rpe-btn {
+  flex: 1 1 0;
+  min-height: 52px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 20px;
+  color: var(--text);
+  background-color: var(--plane);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rpe-btn:active {
+  background-color: var(--lime);
+  color: #14161b;
+}
+
+.btn-small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+
+.rest-card {
+  border-color: var(--amber);
+}
+
+.rest-seconds {
+  font-size: 34px;
+  color: var(--amber);
+  margin: 4px 0 10px;
+}
+
+.done-banner {
+  color: var(--lime);
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+.rpe-legend {
+  margin-bottom: 12px;
+}
+
 @media (max-width: 360px) {
   #app {
     padding: 10px;

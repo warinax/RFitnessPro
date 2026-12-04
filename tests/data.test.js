@@ -41,4 +41,27 @@ assert.strictEqual(demo.assignments[0].date, FitData.todayISO(), "демо-на�
 FitData.logChange(demo, "тест");
 assert.strictEqual(demo.change_log[demo.change_log.length - 1].action, "тест");
 
+var a = demo.assignments[0];
+assert.strictEqual(FitData.plannedSets(a), 9, "в демо-назначении 9 подходов");
+assert.strictEqual(FitData.recordedSets(demo, a.id), 0);
+
+var first = FitData.recordSet(demo, a.id, 0, 0, { weight: 40, reps: 10, rpe: 8 });
+assert.ok(first && !first.done, "первый подход записан, тренировка ещё не пройдена");
+assert.ok(FitData.findSet(demo, a.id, 0, 0), "записанный подход находится");
+assert.strictEqual(FitData.recordSet(demo, a.id, 0, 0, { weight: 40, reps: 10, rpe: 8 }), null, "повторная запись того же подхода запрещена");
+assert.strictEqual(a.status, "assigned");
+
+for (var ex = 0; ex < a.snapshot.length; ex++) {
+  for (var s = 0; s < a.snapshot[ex].sets; s++) {
+    FitData.recordSet(demo, a.id, ex, s, { weight: 40, reps: 10, rpe: 8 });
+  }
+}
+assert.strictEqual(FitData.recordedSets(demo, a.id), 9);
+assert.strictEqual(a.status, "done", "после всех подходов тренировка пройдена");
+
+assert.strictEqual(FitData.clearSet(demo, a.id, 0, 0), true, "сброс подхода удаляет запись");
+assert.strictEqual(FitData.recordedSets(demo, a.id), 8);
+assert.strictEqual(a.status, "assigned", "после сброса статус возвращается к назначено");
+assert.strictEqual(FitData.clearSet(demo, a.id, 0, 0), false, "сброс незаписанного подхода ничего не делает");
+
 console.log("data.js: все проверки прошли");

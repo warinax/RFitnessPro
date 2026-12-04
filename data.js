@@ -96,6 +96,59 @@ var FitData = (function () {
     state.change_log.push({ id: uid("log"), at: new Date().toISOString(), action: action });
   }
 
+  function assignmentById(state, assignmentId) {
+    return state.assignments.filter(function (a) { return a.id === assignmentId; })[0] || null;
+  }
+
+  function findSet(state, assignmentId, exIdx, setIdx) {
+    return state.set_log.filter(function (s) {
+      return s.assignment_id === assignmentId && s.exercise_index === exIdx && s.set_index === setIdx;
+    })[0] || null;
+  }
+
+  function plannedSets(assignment) {
+    return (assignment.snapshot || []).reduce(function (sum, it) { return sum + (it.sets || 0); }, 0);
+  }
+
+  function recordedSets(state, assignmentId) {
+    return state.set_log.filter(function (s) { return s.assignment_id === assignmentId; }).length;
+  }
+
+  function recordSet(state, assignmentId, exIdx, setIdx, actual) {
+    var assignment = assignmentById(state, assignmentId);
+    if (!assignment) return null;
+    if (findSet(state, assignmentId, exIdx, setIdx)) return null;
+    var entry = {
+      id: uid("set"),
+      trainer_id: assignment.trainer_id,
+      assignment_id: assignmentId,
+      client_id: assignment.client_id,
+      exercise_index: exIdx,
+      set_index: setIdx,
+      weight: actual.weight,
+      reps: actual.reps,
+      rpe: actual.rpe,
+      at: new Date().toISOString()
+    };
+    state.set_log.push(entry);
+    var done = recordedSets(state, assignmentId) >= plannedSets(assignment);
+    if (done) {
+      assignment.status = "done";
+      logChange(state, "Тренировка пройдена: " + (assignment.template_name || assignmentId));
+    }
+    return { entry: entry, done: done };
+  }
+
+  function clearSet(state, assignmentId, exIdx, setIdx) {
+    var before = state.set_log.length;
+    state.set_log = state.set_log.filter(function (s) {
+      return !(s.assignment_id === assignmentId && s.exercise_index === exIdx && s.set_index === setIdx);
+    });
+    var assignment = assignmentById(state, assignmentId);
+    if (assignment && assignment.status === "done") assignment.status = "assigned";
+    return state.set_log.length < before;
+  }
+
   function exportJSON(state) {
     var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
@@ -118,6 +171,12 @@ var FitData = (function () {
     load: load,
     save: save,
     logChange: logChange,
-    exportJSON: exportJSON
+    exportJSON: exportJSON,
+    assignmentById: assignmentById,
+    findSet: findSet,
+    plannedSets: plannedSets,
+    recordedSets: recordedSets,
+    recordSet: recordSet,
+    clearSet: clearSet
   };
 })();
