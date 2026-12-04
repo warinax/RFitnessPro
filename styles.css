@@ -1,0 +1,283 @@
+:root {
+  --bg: #14161b;
+  --plane: #1d2733;
+  --plane-2: #232f40;
+  --line: #2c3a4d;
+  --text: #e8eaed;
+  --muted: #8fa3bd;
+  --lime: #c6f24e;
+  --electric: #4ea1f2;
+  --magenta: #f24ea1;
+  --amber: #f2b34e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+#app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Oswald, "Arial Narrow", Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 10px;
+}
+
+.num {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error {
+  color: var(--magenta);
+  font-size: 14px;
+  min-height: 20px;
+  margin: 6px 0;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.logo {
+  font-size: 24px;
+  color: var(--lime);
+  margin: 0;
+}
+
+.role-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.role-btn {
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+  background-color: var(--plane);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.role-btn.active {
+  background-color: var(--plane-2);
+  border-color: var(--electric);
+  color: var(--electric);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--muted);
+  background-color: var(--plane);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tab.active {
+  color: var(--lime);
+  border-color: var(--lime);
+  background-color: var(--plane-2);
+}
+
+.card {
+  background-color: var(--plane);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.card h2 {
+  font-size: 20px;
+  color: var(--text);
+}
+
+.card h3 {
+  font-size: 17px;
+  color: var(--amber);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row-name {
+  flex: 1 1 auto;
+}
+
+.row .num {
+  flex: 0 0 auto;
+  color: var(--electric);
+  white-space: nowrap;
+}
+
+.code-badge {
+  display: inline-block;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 20px;
+  letter-spacing: 0.15em;
+  color: var(--lime);
+  background-color: var(--plane-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 10px;
+  margin: 6px 0;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--magenta);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-left: 8px;
+}
+
+.btn {
+  display: inline-block;
+  min-height: 48px;
+  padding: 12px 20px;
+  font-size: 16px;
+  font-family: inherit;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background-color: var(--plane-2);
+  color: var(--text);
+  cursor: pointer;
+  margin: 4px 8px 4px 0;
+}
+
+.btn-lime {
+  background-color: var(--lime);
+  border-color: var(--lime);
+  color: #14161b;
+  font-weight: 600;
+}
+
+.btn-electric {
+  border-color: var(--electric);
+  color: var(--electric);
+}
+
+.btn-big {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+
+.code-input {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 26px;
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--text);
+  background-color: var(--plane-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.code-input:focus,
+.btn:focus,
+.tab:focus,
+.role-btn:focus {
+  outline: 2px solid var(--electric);
+  outline-offset: 2px;
+}
+
+.login-card {
+  max-width: 420px;
+  margin: 0 auto 12px;
+}
+
+.demo-hint {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+
+.data-message {
+  color: var(--amber);
+  font-size: 14px;
+  min-height: 20px;
+}
+
+.hidden-file {
+  display: none;
+}
+
+@media (max-width: 360px) {
+  #app {
+    padding: 10px;
+  }
+
+  .logo {
+    font-size: 20px;
+  }
+
+  .role-btn {
+    padding: 10px 12px;
+  }
+}

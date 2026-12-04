@@ -1,0 +1,123 @@
+"use strict";
+
+var FitData = (function () {
+  var STORAGE_KEY = "fittracker_state_v1";
+  var BACKUP_KEY = "fittracker_state_backup";
+  var SCHEMA_VERSION = 1;
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function uid(prefix) {
+    return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function demoState() {
+    var trainerId = "tr_demo";
+    var exercises = [
+      { id: "ex_squat", trainer_id: trainerId, name: "Приседания со штангой", muscle: "Ноги" },
+      { id: "ex_bench", trainer_id: trainerId, name: "Жим лёжа", muscle: "Грудь" },
+      { id: "ex_pulldown", trainer_id: trainerId, name: "Тяга верхнего блока", muscle: "Спина" },
+      { id: "ex_rdl", trainer_id: trainerId, name: "Румынская тяга", muscle: "Ноги" }
+    ];
+    var items = [
+      { exercise_id: "ex_squat", sets: 3, reps: 10, weight: 40 },
+      { exercise_id: "ex_bench", sets: 3, reps: 8, weight: 30 },
+      { exercise_id: "ex_pulldown", sets: 3, reps: 12, weight: 25 }
+    ];
+    var snapshot = items.map(function (it) {
+      var ex = exercises.filter(function (e) { return e.id === it.exercise_id; })[0];
+      return { name: ex ? ex.name : "Упражнение", sets: it.sets, reps: it.reps, weight: it.weight };
+    });
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      trainer: { id: trainerId, trainer_id: trainerId, name: "Рома (демо)" },
+      clients: [
+        { id: "cl_demo", trainer_id: trainerId, name: "Аня (демо)", code: "DEMO01" }
+      ],
+      exercises: exercises,
+      templates: [
+        { id: "tpl_fullbody_a", trainer_id: trainerId, name: "Фулбоди А", items: items }
+      ],
+      assignments: [
+        {
+          id: "as_demo",
+          trainer_id: trainerId,
+          client_id: "cl_demo",
+          template_id: "tpl_fullbody_a",
+          template_name: "Фулбоди А",
+          date: todayISO(),
+          status: "assigned",
+          snapshot: snapshot
+        }
+      ],
+      set_log: [],
+      change_log: [
+        { id: uid("log"), at: new Date().toISOString(), action: "Созданы демо-данные" }
+      ],
+      settings: { sound: true }
+    };
+  }
+
+  function validate(obj) {
+    if (!obj || typeof obj !== "object") return false;
+    if (obj.schemaVersion !== SCHEMA_VERSION) return false;
+    if (!obj.trainer || typeof obj.trainer !== "object") return false;
+    var lists = ["clients", "exercises", "templates", "assignments", "set_log", "change_log"];
+    for (var i = 0; i < lists.length; i++) {
+      if (!Array.isArray(obj[lists[i]])) return false;
+    }
+    if (!obj.settings || typeof obj.settings !== "object") return false;
+    return true;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return validate(parsed) ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function save(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function logChange(state, action) {
+    state.change_log.push({ id: uid("log"), at: new Date().toISOString(), action: action });
+  }
+
+  function exportJSON(state) {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "fittracker-" + todayISO() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  return {
+    STORAGE_KEY: STORAGE_KEY,
+    BACKUP_KEY: BACKUP_KEY,
+    todayISO: todayISO,
+    uid: uid,
+    demoState: demoState,
+    validate: validate,
+    load: load,
+    save: save,
+    logChange: logChange,
+    exportJSON: exportJSON
+  };
+})();
