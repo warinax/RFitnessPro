@@ -149,6 +149,47 @@ var FitData = (function () {
     return state.set_log.length < before;
   }
 
+  var CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  function generateClientCode(state) {
+    var code;
+    do {
+      code = "";
+      for (var i = 0; i < 6; i++) {
+        code += CODE_ALPHABET.charAt(Math.floor(Math.random() * CODE_ALPHABET.length));
+      }
+    } while (state.clients.some(function (c) { return c.code === code; }));
+    return code;
+  }
+
+  function addClient(state, name) {
+    var trimmed = String(name || "").trim();
+    if (!trimmed) return null;
+    var client = {
+      id: uid("cl"),
+      trainer_id: state.trainer.id,
+      name: trimmed,
+      code: generateClientCode(state)
+    };
+    state.clients.push(client);
+    logChange(state, "Добавлен клиент: " + trimmed);
+    return client;
+  }
+
+  function addExercise(state, name, muscle) {
+    var trimmed = String(name || "").trim();
+    if (!trimmed) return null;
+    var exercise = {
+      id: uid("ex"),
+      trainer_id: state.trainer.id,
+      name: trimmed,
+      muscle: String(muscle || "").trim()
+    };
+    state.exercises.push(exercise);
+    logChange(state, "Добавлено упражнение: " + trimmed);
+    return exercise;
+  }
+
   function addTemplate(state, name, items) {
     var trimmed = String(name || "").trim();
     if (!trimmed || !Array.isArray(items) || items.length === 0) return null;
@@ -211,6 +252,8 @@ var FitData = (function () {
     recordSet: recordSet,
     clearSet: clearSet,
     addTemplate: addTemplate,
-    addAssignment: addAssignment
+    addAssignment: addAssignment,
+    addClient: addClient,
+    addExercise: addExercise
   };
 })();

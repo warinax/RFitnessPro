@@ -16,6 +16,10 @@
   var builder = { name: "", exerciseId: "", sets: "3", reps: "10", weight: "", items: [] };
   var assignDraft = null;
   var templatesMessage = "";
+  var clientDraft = { name: "" };
+  var exerciseDraft = { name: "", muscle: "" };
+  var clientsMessage = "";
+  var exercisesMessage = "";
 
   var root = document.getElementById("app");
 
@@ -95,6 +99,8 @@
       btn.addEventListener("click", function () {
         trainerTab = pair[0];
         templatesMessage = "";
+        clientsMessage = "";
+        exercisesMessage = "";
         render();
       });
       tabs.appendChild(btn);
@@ -112,6 +118,7 @@
   function clientsPanel() {
     var panel = el("section");
     panel.appendChild(el("h2", "section-title", "Клиенты (" + state.clients.length + ")"));
+    if (clientsMessage) panel.appendChild(el("p", "data-message", clientsMessage));
     if (state.clients.length === 0) panel.appendChild(el("p", "muted", "Пока нет клиентов."));
     state.clients.forEach(function (c) {
       var card = el("div", "card");
@@ -123,12 +130,51 @@
       card.appendChild(el("p", "muted", "Назначений: " + count));
       panel.appendChild(card);
     });
+    panel.appendChild(clientFormCard());
     return panel;
+  }
+
+  function clientFormCard() {
+    var card = el("div", "card");
+    card.appendChild(el("h3", null, "Новый клиент"));
+    var nameField = el("label", "field");
+    nameField.appendChild(el("span", "field-label", "Имя клиента"));
+    var nameInput = el("input", "text-input");
+    nameInput.type = "text";
+    nameInput.placeholder = "Например «Мария»";
+    nameInput.value = clientDraft.name;
+    nameInput.addEventListener("input", function () { clientDraft.name = nameInput.value; });
+    nameField.appendChild(nameInput);
+    card.appendChild(nameField);
+
+    var err = el("p", "error", "");
+    function addClient() {
+      var created = FitData.addClient(state, clientDraft.name);
+      if (!created) {
+        err.textContent = "Впиши имя клиента.";
+        return;
+      }
+      FitData.save(state);
+      clientDraft.name = "";
+      clientsMessage = "Клиент добавлен. Код входа: " + created.code + " — передай его клиенту.";
+      render();
+    }
+    nameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") addClient();
+    });
+    var btn = el("button", "btn btn-lime", "Добавить клиента");
+    btn.type = "button";
+    btn.addEventListener("click", addClient);
+    card.appendChild(err);
+    card.appendChild(btn);
+    card.appendChild(el("p", "muted", "Код из 6 символов создаётся автоматически. Клиент вводит его в окне «Клиент»."));
+    return card;
   }
 
   function exercisesPanel() {
     var panel = el("section");
     panel.appendChild(el("h2", "section-title", "Упражнения (" + state.exercises.length + ")"));
+    if (exercisesMessage) panel.appendChild(el("p", "data-message", exercisesMessage));
     var card = el("div", "card");
     state.exercises.forEach(function (ex) {
       var row = el("div", "row");
@@ -138,7 +184,55 @@
       card.appendChild(row);
     });
     panel.appendChild(card);
+    panel.appendChild(exerciseFormCard());
     return panel;
+  }
+
+  function exerciseFormCard() {
+    var card = el("div", "card");
+    card.appendChild(el("h3", null, "Новое упражнение"));
+    var nameField = el("label", "field");
+    nameField.appendChild(el("span", "field-label", "Название"));
+    var nameInput = el("input", "text-input");
+    nameInput.type = "text";
+    nameInput.placeholder = "Например «Выпады с гантелями»";
+    nameInput.value = exerciseDraft.name;
+    nameInput.addEventListener("input", function () { exerciseDraft.name = nameInput.value; });
+    nameField.appendChild(nameInput);
+    card.appendChild(nameField);
+
+    var muscleField = el("label", "field");
+    muscleField.appendChild(el("span", "field-label", "Группа мышц (необязательно)"));
+    var muscleInput = el("input", "text-input");
+    muscleInput.type = "text";
+    muscleInput.placeholder = "Например «Ноги»";
+    muscleInput.value = exerciseDraft.muscle;
+    muscleInput.addEventListener("input", function () { exerciseDraft.muscle = muscleInput.value; });
+    muscleField.appendChild(muscleInput);
+    card.appendChild(muscleField);
+
+    var err = el("p", "error", "");
+    function addExercise() {
+      var created = FitData.addExercise(state, exerciseDraft.name, exerciseDraft.muscle);
+      if (!created) {
+        err.textContent = "Впиши название упражнения.";
+        return;
+      }
+      FitData.save(state);
+      exerciseDraft.name = "";
+      exerciseDraft.muscle = "";
+      exercisesMessage = "Упражнение добавлено в библиотеку — оно доступно в конструкторе заготовок.";
+      render();
+    }
+    nameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") addExercise();
+    });
+    var btn = el("button", "btn btn-lime", "Добавить упражнение");
+    btn.type = "button";
+    btn.addEventListener("click", addExercise);
+    card.appendChild(err);
+    card.appendChild(btn);
+    return card;
   }
 
   function templatesPanel() {
@@ -179,7 +273,7 @@
     var card = el("div", "card assign-card");
     card.appendChild(el("h3", null, "Назначить: " + (template ? template.name : "")));
     if (state.clients.length === 0) {
-      card.appendChild(el("p", "error", "Сначала добавь клиента — это следующий шаг."));
+      card.appendChild(el("p", "error", "Сначала добавь клиента во вкладке «Клиенты»."));
     }
 
     var clientField = el("label", "field");

@@ -78,4 +78,22 @@ assert.strictEqual(asg.status, "assigned");
 assert.strictEqual(FitData.addAssignment(demo, "нет_такой", "cl_demo", FitData.todayISO()), null, "несуществующая заготовка не назначается");
 assert.strictEqual(FitData.addAssignment(demo, tpl.id, "нет_такого", FitData.todayISO()), null, "несуществующий клиент не получает назначение");
 
+var newClient = FitData.addClient(demo, "Тест Клиент");
+assert.ok(newClient, "клиент создаётся");
+assert.strictEqual(newClient.code.length, 6, "код нового клиента — 6 символов");
+assert.strictEqual(FitData.addClient(demo, "   "), null, "без имени клиент не создаётся");
+
+var codes = {};
+for (var ci = 0; ci < 50; ci++) {
+  var c = FitData.addClient(demo, "Клиент " + ci);
+  assert.ok(!codes[c.code], "коды клиентов не повторяются");
+  codes[c.code] = true;
+}
+
+var newExercise = FitData.addExercise(demo, "Выпады", "Ноги");
+assert.ok(newExercise, "упражнение создаётся");
+assert.strictEqual(newExercise.muscle, "Ноги");
+assert.strictEqual(FitData.addExercise(demo, "", "Ноги"), null, "без названия упражнение не создаётся");
+assert.strictEqual(FitData.addExercise(demo, "Без группы", "").muscle, "", "группа мышц необязательна");
+
 console.log("data.js: все проверки прошли");
