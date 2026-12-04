@@ -222,6 +222,30 @@ var FitData = (function () {
     return assignment;
   }
 
+  function clientHistory(state, clientId) {
+    var today = todayISO();
+    return state.assignments.filter(function (a) {
+      return a.client_id === clientId && (a.status === "done" || a.date < today);
+    }).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
+  }
+
+  function clientStats(state, clientId) {
+    var logs = state.set_log.filter(function (s) { return s.client_id === clientId; });
+    var done = state.assignments.filter(function (a) {
+      return a.client_id === clientId && a.status === "done";
+    });
+    var avgRpe = null;
+    if (logs.length > 0) {
+      var sum = logs.reduce(function (acc, s) { return acc + s.rpe; }, 0);
+      avgRpe = Math.round((sum / logs.length) * 10) / 10;
+    }
+    var lastDate = null;
+    done.forEach(function (a) {
+      if (!lastDate || a.date > lastDate) lastDate = a.date;
+    });
+    return { doneCount: done.length, setsRecorded: logs.length, avgRpe: avgRpe, lastDate: lastDate };
+  }
+
   function exportJSON(state) {
     var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
@@ -254,6 +278,8 @@ var FitData = (function () {
     addTemplate: addTemplate,
     addAssignment: addAssignment,
     addClient: addClient,
-    addExercise: addExercise
+    addExercise: addExercise,
+    clientHistory: clientHistory,
+    clientStats: clientStats
   };
 })();

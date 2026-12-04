@@ -10,6 +10,7 @@
   var role = "trainer";
   var trainerTab = "clients";
   var clientSession = null;
+  var clientTab = "today";
   var dataMessage = "";
   var drafts = {};
   var rest = { active: false, end: 0 };
@@ -35,6 +36,7 @@
     ["exercises", "Упражнения"],
     ["templates", "Заготовки"],
     ["assignments", "Назначения"],
+    ["progress", "Прогресс"],
     ["data", "Данные"]
   ];
 
@@ -111,6 +113,7 @@
     if (trainerTab === "exercises") wrap.appendChild(exercisesPanel());
     if (trainerTab === "templates") wrap.appendChild(templatesPanel());
     if (trainerTab === "assignments") wrap.appendChild(assignmentsPanel());
+    if (trainerTab === "progress") wrap.appendChild(progressPanel());
     if (trainerTab === "data") wrap.appendChild(dataPanel());
     return wrap;
   }
@@ -437,23 +440,54 @@
       if (total > 0) {
         card.appendChild(el("p", "num progress-line", "Подходы: " + recorded + " / " + total));
       }
-      if (recorded > 0) {
-        (a.snapshot || []).forEach(function (item, exIdx) {
-          var logs = state.set_log.filter(function (s) {
-            return s.assignment_id === a.id && s.exercise_index === exIdx;
-          }).sort(function (x, y) { return x.set_index - y.set_index; });
-          if (logs.length === 0) return;
-          card.appendChild(el("p", "ex-title-small", item.name));
-          logs.forEach(function (s) {
-            var row = el("div", "row");
-            row.appendChild(el("span", "row-name", "Подход " + (s.set_index + 1)));
-            row.appendChild(el("span", "num", s.weight + " кг × " + s.reps + " · RPE " + s.rpe));
-            card.appendChild(row);
-          });
-        });
-      }
+      if (recorded > 0) appendFacts(card, a);
       panel.appendChild(card);
     });
+    return panel;
+  }
+
+  function appendFacts(card, a) {
+    (a.snapshot || []).forEach(function (item, exIdx) {
+      var logs = state.set_log.filter(function (s) {
+        return s.assignment_id === a.id && s.exercise_index === exIdx;
+      }).sort(function (x, y) { return x.set_index - y.set_index; });
+      if (logs.length === 0) return;
+      card.appendChild(el("p", "ex-title-small", item.name));
+      logs.forEach(function (s) {
+        var row = el("div", "row");
+        row.appendChild(el("span", "row-name", "Подход " + (s.set_index + 1)));
+        row.appendChild(el("span", "num", s.weight + " кг × " + s.reps + " · RPE " + s.rpe));
+        card.appendChild(row);
+      });
+    });
+  }
+
+  function progressPanel() {
+    var panel = el("section");
+    panel.appendChild(el("h2", "section-title", "Прогресс"));
+    if (state.clients.length === 0) {
+      panel.appendChild(el("p", "muted", "Добавь клиентов во вкладке «Клиенты»."));
+      return panel;
+    }
+    state.clients.forEach(function (c) {
+      var stats = FitData.clientStats(state, c.id);
+      var card = el("div", "card");
+      card.appendChild(el("h3", null, c.name));
+      var rows = [
+        ["Тренировок пройдено", String(stats.doneCount)],
+        ["Подходов записано", String(stats.setsRecorded)],
+        ["Среднее усилие (RPE)", stats.avgRpe === null ? "—" : String(stats.avgRpe)],
+        ["Последняя тренировка", stats.lastDate ? formatDate(stats.lastDate) : "—"]
+      ];
+      rows.forEach(function (pair) {
+        var row = el("div", "row");
+        row.appendChild(el("span", "row-name", pair[0]));
+        row.appendChild(el("span", "num", pair[1]));
+        card.appendChild(row);
+      });
+      panel.appendChild(card);
+    });
+    panel.appendChild(el("p", "muted", "Считается по записанным подходам в этом браузере."));
     return panel;
   }
 
@@ -535,44 +569,86 @@
     hello.appendChild(el("p", "muted", "Сегодня: " + formatDate(FitData.todayISO())));
     wrap.appendChild(hello);
 
-    var todays = state.assignments.filter(function (a) {
-      return a.client_id === clientSession.id && a.date === FitData.todayISO();
+    var clientTabs = el("nav", "tabs");
+    [["today", "Сегодня"], ["history", "История"]].forEach(function (pair) {
+      var btn = el("button", "tab" + (clientTab === pair[0] ? " active" : ""), pair[1]);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        clientTab = pair[0];
+        render();
+      });
+      clientTabs.appendChild(btn);
     });
-    if (todays.length === 0) {
-      wrap.appendChild(el("p", "muted", "На сегодня тренировок нет."));
+    wrap.appendChild(clientTabs);
+
+    if (clientTab === "history") {
+      wrap.appendChild(historyPanel());
+    } else {
+      var todays = state.assignments.filter(function (a) {
+        return a.client_id === clientSession.id && a.date === FitData.todayISO();
+      });
+      if (todays.length === 0) {
+        wrap.appendChild(el("p", "muted", "На сегодня тренировок нет."));
+      }
+      var timerBtn = el("button", "btn" + (state.settings.restTimer ? " btn-electric" : ""), state.settings.restTimer ? "Таймер отдыха: включён" : "Таймер отдыха: выключен");
+      timerBtn.type = "button";
+      timerBtn.setAttribute("aria-pressed", state.settings.restTimer ? "true" : "false");
+      timerBtn.addEventListener("click", function () {
+        state.settings.restTimer = !state.settings.restTimer;
+        if (!state.settings.restTimer) rest.active = false;
+        FitData.save(state);
+        render();
+      });
+      wrap.appendChild(timerBtn);
+
+      if (rest.active) wrap.appendChild(restCard());
+
+      if (todays.length > 0) {
+        wrap.appendChild(el("p", "muted rpe-legend", "RPE — усилие: 10 — отказ, 9 — остался 1 повтор, 8 — 2, 7 — 3, 6 — 4 и больше. Нажми кнопку усилия, чтобы записать подход."));
+      }
+      todays.forEach(function (a) {
+        wrap.appendChild(playerCard(a));
+      });
+
+      wrap.appendChild(el("p", "muted", "Новые тренировки тренер собирает и назначает в окне «Тренер» → «Заготовки»."));
     }
-    var timerBtn = el("button", "btn" + (state.settings.restTimer ? " btn-electric" : ""), state.settings.restTimer ? "Таймер отдыха: включён" : "Таймер отдыха: выключен");
-    timerBtn.type = "button";
-    timerBtn.setAttribute("aria-pressed", state.settings.restTimer ? "true" : "false");
-    timerBtn.addEventListener("click", function () {
-      state.settings.restTimer = !state.settings.restTimer;
-      if (!state.settings.restTimer) rest.active = false;
-      FitData.save(state);
-      render();
-    });
-    wrap.appendChild(timerBtn);
-
-    if (rest.active) wrap.appendChild(restCard());
-
-    if (todays.length > 0) {
-      wrap.appendChild(el("p", "muted rpe-legend", "RPE — усилие: 10 — отказ, 9 — остался 1 повтор, 8 — 2, 7 — 3, 6 — 4 и больше. Нажми кнопку усилия, чтобы записать подход."));
-    }
-    todays.forEach(function (a) {
-      wrap.appendChild(playerCard(a));
-    });
-
-    wrap.appendChild(el("p", "muted", "Новые тренировки тренер собирает и назначает в окне «Тренер» → «Заготовки»."));
 
     var logoutBtn = el("button", "btn", "Выйти");
     logoutBtn.type = "button";
     logoutBtn.addEventListener("click", function () {
       clientSession = null;
+      clientTab = "today";
       drafts = {};
       rest.active = false;
       render();
     });
     wrap.appendChild(logoutBtn);
     return wrap;
+  }
+
+  function historyPanel() {
+    var panel = el("section");
+    var items = FitData.clientHistory(state, clientSession.id);
+    if (items.length === 0) {
+      panel.appendChild(el("p", "muted", "История пуста — пройди первую тренировку, и она появится здесь."));
+      return panel;
+    }
+    items.forEach(function (a) {
+      var card = el("div", "card");
+      card.appendChild(el("h3", null, a.template_name || "Тренировка"));
+      var meta = el("p", "muted");
+      meta.appendChild(el("span", "num", formatDate(a.date)));
+      meta.appendChild(document.createTextNode(" · " + (STATUS_LABELS[a.status] || a.status)));
+      card.appendChild(meta);
+      var total = FitData.plannedSets(a);
+      var recorded = FitData.recordedSets(state, a.id);
+      if (total > 0) {
+        card.appendChild(el("p", "num progress-line", "Подходы: " + recorded + " / " + total));
+      }
+      appendFacts(card, a);
+      panel.appendChild(card);
+    });
+    return panel;
   }
 
   function restCard() {
@@ -723,6 +799,7 @@
         return;
       }
       clientSession = found;
+      clientTab = "today";
       render();
     }
 

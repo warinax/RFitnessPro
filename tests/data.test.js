@@ -96,4 +96,30 @@ assert.strictEqual(newExercise.muscle, "Ноги");
 assert.strictEqual(FitData.addExercise(demo, "", "Ноги"), null, "без названия упражнение не создаётся");
 assert.strictEqual(FitData.addExercise(demo, "Без группы", "").muscle, "", "группа мышц необязательна");
 
+var fresh = FitData.demoState();
+var fa = fresh.assignments[0];
+assert.strictEqual(FitData.clientHistory(fresh, "cl_demo").length, 0, "сегодняшнее непройденное назначение не попадает в историю");
+var st0 = FitData.clientStats(fresh, "cl_demo");
+assert.strictEqual(st0.doneCount, 0);
+assert.strictEqual(st0.setsRecorded, 0);
+assert.strictEqual(st0.avgRpe, null, "без записей среднего RPE нет");
+assert.strictEqual(st0.lastDate, null);
+
+FitData.recordSet(fresh, fa.id, 0, 0, { weight: 40, reps: 10, rpe: 8 });
+FitData.recordSet(fresh, fa.id, 0, 1, { weight: 40, reps: 10, rpe: 9 });
+var st1 = FitData.clientStats(fresh, "cl_demo");
+assert.strictEqual(st1.setsRecorded, 2);
+assert.strictEqual(st1.avgRpe, 8.5, "среднее RPE считается с одним знаком");
+
+for (var ex2 = 0; ex2 < fa.snapshot.length; ex2++) {
+  for (var s2 = 0; s2 < fa.snapshot[ex2].sets; s2++) {
+    FitData.recordSet(fresh, fa.id, ex2, s2, { weight: 40, reps: 10, rpe: 8 });
+  }
+}
+assert.strictEqual(FitData.clientStats(fresh, "cl_demo").doneCount, 1);
+assert.strictEqual(FitData.clientStats(fresh, "cl_demo").lastDate, FitData.todayISO());
+var hist = FitData.clientHistory(fresh, "cl_demo");
+assert.strictEqual(hist.length, 1, "пройденная тренировка попадает в историю");
+assert.strictEqual(hist[0].id, fa.id);
+
 console.log("data.js: все проверки прошли");
