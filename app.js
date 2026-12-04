@@ -21,6 +21,8 @@
   var exerciseDraft = { name: "", muscle: "" };
   var clientsMessage = "";
   var exercisesMessage = "";
+  var cloudDraft = FitSync.loadConfig() || { url: "", apiKey: "", accessToken: "" };
+  var cloudMessage = "";
 
   var root = document.getElementById("app");
 
@@ -553,8 +555,106 @@
 
     card.appendChild(el("p", "data-message", dataMessage));
     panel.appendChild(card);
-    panel.appendChild(el("p", "muted", "Плеер и конструктор готовы. Синхронизация между устройствами — следующий шаг."));
+    panel.appendChild(cloudCard());
     return panel;
+  }
+
+  function cloudCard() {
+    var card = el("div", "card cloud-card");
+    card.appendChild(el("h3", null, "Облако (экспериментально)"));
+    card.appendChild(el("p", "muted", "Синхронизация через Supabase. Код написан, но на живой облаке ещё не проверен — подключение твоего проекта и будет проверкой."));
+
+    var urlField = el("label", "field");
+    urlField.appendChild(el("span", "field-label", "Адрес проекта (Project URL)"));
+    var urlInput = el("input", "text-input");
+    urlInput.type = "text";
+    urlInput.placeholder = "https://xxxx.supabase.co";
+    urlInput.value = cloudDraft.url;
+    urlInput.addEventListener("input", function () { cloudDraft.url = urlInput.value; });
+    urlField.appendChild(urlInput);
+    card.appendChild(urlField);
+
+    var keyField = el("label", "field");
+    keyField.appendChild(el("span", "field-label", "Publishable-ключ (публичный ключ проекта)"));
+    var keyInput = el("input", "text-input");
+    keyInput.type = "text";
+    keyInput.placeholder = "sb_publishable_...";
+    keyInput.value = cloudDraft.apiKey;
+    keyInput.addEventListener("input", function () { cloudDraft.apiKey = keyInput.value; });
+    keyField.appendChild(keyInput);
+    card.appendChild(keyField);
+
+    if (cloudDraft.accessToken) {
+      card.appendChild(el("p", "muted", "Токен доступа создан и хранится только в этом браузере:"));
+      card.appendChild(el("p", "num token-line", cloudDraft.accessToken));
+    }
+
+    var pushBtn = el("button", "btn btn-lime", "Выгрузить в облако");
+    pushBtn.type = "button";
+    pushBtn.addEventListener("click", function () {
+      var cfg = {
+        url: cloudDraft.url.trim(),
+        apiKey: cloudDraft.apiKey.trim(),
+        accessToken: cloudDraft.accessToken || FitSync.makeToken()
+      };
+      if (!cfg.url || !cfg.apiKey) {
+        cloudMessage = "Впиши адрес проекта и publishable-ключ.";
+        render();
+        return;
+      }
+      FitSync.saveConfig(cfg);
+      cloudDraft = cfg;
+      cloudMessage = "Выгружаю…";
+      render();
+      FitSync.push(cfg, state).then(function () {
+        FitData.logChange(state, "Выгрузка в облако");
+        FitData.save(state);
+        cloudMessage = "Выгружено в облако: " + new Date().toLocaleTimeString();
+        render();
+      }).catch(function (err) {
+        cloudMessage = "Выгрузка не удалась: " + err.message;
+        render();
+      });
+    });
+    card.appendChild(pushBtn);
+
+    var pullBtn = el("button", "btn btn-electric", "Скачать из облака");
+    pullBtn.type = "button";
+    pullBtn.addEventListener("click", function () {
+      var cfg = FitSync.loadConfig();
+      if (!cfg) {
+        cloudMessage = "Сначала заполни адрес и ключ и нажми «Выгрузить в облако».";
+        render();
+        return;
+      }
+      if (!window.confirm("Скачивание заменит данные этого браузера данными из облака. Резервная копия будет создана. Продолжить?")) {
+        return;
+      }
+      cloudMessage = "Скачиваю…";
+      render();
+      FitSync.pull(cfg, state.trainer.id).then(function (row) {
+        if (!row || !FitData.validate(row.state)) {
+          cloudMessage = "В облаке нет данных этого тренера (или они повреждены).";
+          render();
+          return;
+        }
+        localStorage.setItem(FitData.BACKUP_KEY, JSON.stringify(state));
+        state = row.state;
+        FitData.logChange(state, "Скачано из облака");
+        FitData.save(state);
+        clientSession = null;
+        cloudMessage = "Данные скачаны из облака. Прежние сохранены как резервная копия в браузере.";
+        render();
+      }).catch(function (err) {
+        cloudMessage = "Скачивание не удалось: " + err.message;
+        render();
+      });
+    });
+    card.appendChild(pullBtn);
+
+    card.appendChild(el("p", "data-message", cloudMessage));
+    card.appendChild(el("p", "muted", "Пока облако подключает только тренер. Окно клиента на телефоне начнёт видеть данные на следующем шаге."));
+    return card;
   }
 
   function renderClient() {
